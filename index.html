@@ -1,7 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
 <!--
-benchsiDE. Copyright (c) 2026 the benchsiDE authors. Application code: MIT License.
+benchsiDE. Copyright (C) 2026 the benchsiDE authors.
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later
+version. This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the
+implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+details: https://www.gnu.org/licenses/gpl-3.0.html. Source code: https://github.com/jyaron/benchsiDE
+
+The statistical routines were transcribed from the source code of limma, edgeR (Bioconductor), metafor (CRAN) and R,
+each GPL (>= 2).
 
 Embedded third-party material (full notice: licenses link in the application header):
 - Plotly.js 2.32.0: MIT License (https://github.com/plotly/plotly.js/blob/master/LICENSE). Unmodified.
@@ -279,7 +288,7 @@ The MGI, RGD, HGNC, NCBI Gene and Ensembl data are provided as is, without warra
   <div class="controls" style="margin-top:6px">group colours (click to choose any colour): <span id="thgroups"></span></div>
   <div class="footer-note">Applies to every plot, SVG export and composite figure, and is saved with the session. Colour-blind-safe choices are marked. Choosing a new group palette clears individual group colours. Text colours in on-screen tables are not changed.</div>
 </div>
-<div id="licensebox" class="card" style="display:none;margin:10px 24px;font-size:12.5px"><div style="float:right"><a href="#" id="licenseclose" title="close" style="text-decoration:none;font-size:15px;color:#64748b">&#10005;</a></div><h3>Licenses</h3><p>benchsiDE application code is released under the MIT License. The application embeds the following third-party material. Where marked, the material is a modified subset of the source files: only the columns needed for identifier mapping, links and orthology were kept, and the data were re-encoded to reduce file size. The source data are provided as is, without warranty. Citations for each resource appear in the auto-generated methods text.</p><table class="tbl"><tr><th>Resource</th><th>Use in benchsiDE</th><th>License</th><th>Modification</th></tr><tr><td>Plotly.js 2.32.0</td><td>Plotting library (loaded from the Plotly CDN; embedded in the offline build)</td><td><a href="https://github.com/plotly/plotly.js/blob/master/LICENSE" target="_blank" rel="noopener">MIT License</a></td><td>Unmodified</td></tr><tr><td>MSigDB v2024.1: Hallmark, GO BP, GO CC, GO MF, Reactome (human and mouse)</td><td>Built-in gene-set libraries</td><td><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></td><td>Re-encoded; set membership unchanged. Rat and pig versions derived from the human sets: each member replaced by its rat or pig orthologs (MGI, Ensembl Compara)</td></tr><tr><td>MGI: MRK_ENSEMBL.rpt, MGI_EntrezGene.rpt, HOM_MouseHumanSequence.rpt, HOM_AllOrganism.rpt (The Jackson Laboratory)</td><td>Mouse identifier-to-symbol mapping, accession links, human-mouse-rat orthologs, homology families</td><td><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></td><td>Subset: selected columns; re-encoded</td></tr><tr><td>RGD: GENES_RAT (Medical College of Wisconsin)</td><td>Rat identifier-to-symbol mapping, accession links</td><td><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></td><td>Subset: selected columns; re-encoded</td></tr><tr><td>HGNC: complete set and gene groups (HUGO Gene Nomenclature Committee at the University of Cambridge)</td><td>Human identifier-to-symbol mapping; curated discovery modules</td><td><a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a></td><td>Subset: selected columns; re-encoded</td></tr><tr><td>NCBI Gene: Sus_scrofa.gene_info (National Center for Biotechnology Information)</td><td>Pig identifier-to-symbol mapping</td><td><a href="https://www.ncbi.nlm.nih.gov/home/about/policies/" target="_blank" rel="noopener">NCBI data usage policies</a></td><td>Subset: selected columns; re-encoded</td></tr><tr><td>Ensembl 116: pig gene names, cross-references and Compara orthologs (EMBL-EBI)</td><td>Pig identifier-to-symbol mapping (reference and breed assemblies), pig orthologs and homology families</td><td><a href="https://www.ensembl.org/info/about/legal/disclaimer.html" target="_blank" rel="noopener">No restrictions on use</a></td><td>Subset: selected columns; re-encoded</td></tr></table><p class="footer-note">MGI data &copy; The Jackson Laboratory (terms: informatics.jax.org/mgihome/other/copyright.shtml). RGD data &copy; Medical College of Wisconsin (terms: rgd.mcw.edu/wg/disclaimer/). HGNC data: genenames.org/about/license/. MSigDB &copy; Broad Institute, Inc., Massachusetts Institute of Technology, and Regents of the University of California.</p></div>
+<div id="licensebox" class="card" style="display:none;margin:10px 24px;font-size:12.5px"><div style="float:right"><a href="#" id="licenseclose" title="close" style="text-decoration:none;font-size:15px;color:#64748b">&#10005;</a></div><h3>Licenses</h3><p>benchsiDE is free software released under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU General Public License</a>, version 3 or any later version (GPL-3.0-or-later), and comes without any warranty. Its statistical routines were transcribed from the source code of limma, edgeR, metafor and R, which are GPL software; the source code of benchsiDE is at github.com/jyaron/benchsiDE. The application embeds the following third-party material. Where marked, the material is a modified subset of the source files: only the columns needed for identifier mapping, links and orthology were kept, and the data were re-encoded to reduce file size. The source data are provided as is, without warranty. Citations for each resource appear in the auto-generated methods text.</p><table class="tbl"><tr><th>Resource</th><th>Use in benchsiDE</th><th>License</th><th>Modification</th></tr><tr><td>Plotly.js 2.32.0</td><td>Plotting library (loaded from the Plotly CDN; embedded in the offline build)</td><td><a href="https://github.com/plotly/plotly.js/blob/master/LICENSE" target="_blank" rel="noopener">MIT License</a></td><td>Unmodified</td></tr><tr><td>MSigDB v2024.1: Hallmark, GO BP, GO CC, GO MF, Reactome (human and mouse)</td><td>Built-in gene-set libraries</td><td><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></td><td>Re-encoded; set membership unchanged. Rat and pig versions derived from the human sets: each member replaced by its rat or pig orthologs (MGI, Ensembl Compara)</td></tr><tr><td>MGI: MRK_ENSEMBL.rpt, MGI_EntrezGene.rpt, HOM_MouseHumanSequence.rpt, HOM_AllOrganism.rpt (The Jackson Laboratory)</td><td>Mouse identifier-to-symbol mapping, accession links, human-mouse-rat orthologs, homology families</td><td><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></td><td>Subset: selected columns; re-encoded</td></tr><tr><td>RGD: GENES_RAT (Medical College of Wisconsin)</td><td>Rat identifier-to-symbol mapping, accession links</td><td><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></td><td>Subset: selected columns; re-encoded</td></tr><tr><td>HGNC: complete set and gene groups (HUGO Gene Nomenclature Committee at the University of Cambridge)</td><td>Human identifier-to-symbol mapping; curated discovery modules</td><td><a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a></td><td>Subset: selected columns; re-encoded</td></tr><tr><td>NCBI Gene: Sus_scrofa.gene_info (National Center for Biotechnology Information)</td><td>Pig identifier-to-symbol mapping</td><td><a href="https://www.ncbi.nlm.nih.gov/home/about/policies/" target="_blank" rel="noopener">NCBI data usage policies</a></td><td>Subset: selected columns; re-encoded</td></tr><tr><td>Ensembl 116: pig gene names, cross-references and Compara orthologs (EMBL-EBI)</td><td>Pig identifier-to-symbol mapping (reference and breed assemblies), pig orthologs and homology families</td><td><a href="https://www.ensembl.org/info/about/legal/disclaimer.html" target="_blank" rel="noopener">No restrictions on use</a></td><td>Subset: selected columns; re-encoded</td></tr></table><p class="footer-note">MGI data &copy; The Jackson Laboratory (terms: informatics.jax.org/mgihome/other/copyright.shtml). RGD data &copy; Medical College of Wisconsin (terms: rgd.mcw.edu/wg/disclaimer/). HGNC data: genenames.org/about/license/. MSigDB &copy; Broad Institute, Inc., Massachusetts Institute of Technology, and Regents of the University of California.</p></div>
 
   <div id="benchout" class="stmodal" role="dialog" aria-modal="true" aria-label="Timing benchmark" style="display:none"></div>
 <div id="selftestout" class="stmodal" role="dialog" aria-modal="true" aria-label="Validation of statistics" style="display:none"></div>
@@ -1214,7 +1223,12 @@ function syncExpUI(){
   set("expw","value",String(EXPCFG.w)); set("fpw","value",String(EXPCFG.w)); set("exph","value",EXPCFG.h? String(EXPCFG.h) : ""); set("fph","value",EXPCFG.h? String(EXPCFG.h) : "");
   disp("expptrow", pr, "table-row"); disp("expcustrow", cu, "table-row"); disp("fpptwrap", pr); disp("fpcustwrap", cu);
 }
-const AXX=()=>({title:NUMERIC?FACTOR:"", tickvals:GROUPS.map(g=>GX[g]), ticktext:GROUPS.map(String)});  // categorical tick labels are self-naming; a title only repeats them and crowds the margin
+// the groups that still hold at least one included sample; excluding every sample of a group drops it from the axis
+const liveGroups=gi=>{ const m=gi||groupsIdx(); return GROUPS.filter(g=>(m[g]||[]).length>0); };
+// x positions for the current draw: a categorical axis closes the slot an emptied group leaves;
+// a numeric axis keeps each group's own value, where a missing level is a real gap on the scale
+const liveX=gs=>{ const m={}; (gs||liveGroups()).forEach((g,i)=>m[g]=NUMERIC?Number(g):i); return m; };
+const AXX=gs=>{ const L=gs||liveGroups(), X=liveX(L); return {title:NUMERIC?FACTOR:"", tickvals:L.map(g=>X[g]), ticktext:L.map(String)}; };  // categorical tick labels are self-naming; a title only repeats them and crowds the margin
 /* global figure font scaling: every render path (live plots, SVG download, summary
    and panel exports) goes through Plotly.react, so one wrapper scales them all.
    Trace/layout objects are rebuilt on every draw, so in-place scaling is safe. */
@@ -1254,7 +1268,7 @@ function covIsContinuous(name, levels, allValues){
   if(COVTYPE[name]) return COVTYPE[name]==="numeric";
   return !covLooksLikeId(name, allValues||(COVARS[name]? Object.values(COVARS[name]) : levels));
 }
-const APP_VERSION="1.0.0-rc.3 (2026-10-07)";
+const APP_VERSION="1.0.0 (2026-11-26)";
 document.getElementById("appver").textContent="v"+APP_VERSION;
 let FONTSCALE=1;
 let LABELCFG={angle:"auto", size:"auto", long:"wrap"};   // axis tick-label controls (header)
@@ -2078,7 +2092,7 @@ el("colclose").addEventListener("click",e=>{ if(e&&e.preventDefault) e.preventDe
   THEME[k]=el(id).value; if(k==="pal") GCUSTOM={}; themeChanged(); }));
 el("thgroups").addEventListener("change",e=>{ const t=e.target; if(!t||!t.classList||!t.classList.contains("thg")) return; GCUSTOM[t.dataset.g]=t.value; themeChanged(); });
 el("threset").addEventListener("click",()=>{ THEME={pal:"default", ud:"redblue", div:"rdbu", seq:"viridis"}; GCUSTOM={}; themeChanged(); });
-const jitterGap=()=>{ const xs=GROUPS.map(g=>GX[g]).sort((a,b)=>a-b);
+const jitterGap=gs=>{ const L=gs||liveGroups(), X=liveX(L), xs=L.map(g=>X[g]).sort((a,b)=>a-b);
   let mg=Infinity; for(let i=1;i<xs.length;i++)mg=Math.min(mg,xs[i]-xs[i-1]); return isFinite(mg)?mg:1; };
 
 /* ================= stats (validated vs scipy) ================= */
@@ -4209,36 +4223,37 @@ function pairwiseStats(g){
 function buildGenePlot(g){
   const LM=dispM();
   const gi=groupsIdx();
+  const GL=liveGroups(gi), GXD=liveX(GL);
   const raw = j => VALS[g][j], lg = j => LM[g*nS+j], lgU = j => L[g*nS+j];   // tests always on unadjusted values
   const val = scale==="log"? lg : raw;
-  const jit=jitterGap()*0.14;
+  const jit=jitterGap(GL)*0.14;
   const ptTraces=[], barTraces=[], mx=[], my=[], merr=[];
   const testGroups=[], testNames=[];
   let ymax=-Infinity, ymin=Infinity;
-  for(const d of GROUPS){
-    const idx=gi[d]; if(!idx.length)continue;
+  for(const d of GL){
+    const idx=gi[d];
     const ys=idx.map(val);
     const m=mean(ys), sd=ys.length>1?Math.sqrt(variance(ys,m)):0;
     const err=errType==="sd"? sd : (ys.length>1? sd/Math.sqrt(ys.length) : 0);
     ymax=Math.max(ymax, m+err, ...ys); ymin=Math.min(ymin, ...ys, 0);
     const fillA=a=>{ const c=hexRGB(GCOL[d]); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
     if(GPLOT==="box")
-      barTraces.push({type:"box",x:idx.map(()=>GX[d]),y:ys,name:String(d),width:0.62,boxpoints:false,quartilemethod:"linear",
+      barTraces.push({type:"box",x:idx.map(()=>GXD[d]),y:ys,name:String(d),width:0.62,boxpoints:false,quartilemethod:"linear",
         fillcolor:fillA(0.22),line:{color:GCOL[d],width:1.5},whiskerwidth:0.5,showlegend:false,meta:"summary",hoverinfo:"y"});
     else if(GPLOT==="violin")
-      barTraces.push({type:"violin",x:idx.map(()=>GX[d]),y:ys,name:String(d),width:0.72,points:false,spanmode:"hard",
+      barTraces.push({type:"violin",x:idx.map(()=>GXD[d]),y:ys,name:String(d),width:0.72,points:false,spanmode:"hard",
         fillcolor:fillA(0.22),line:{color:GCOL[d],width:1.5},box:{visible:true,width:0.28,fillcolor:"#ffffff",line:{color:"#334155",width:1}},
         meanline:{visible:false},showlegend:false,meta:"summary",hoverinfo:"y"});
     else if(!NUMERIC)
-      barTraces.push({x:[GX[d]],y:[m],type:"bar",width:0.62,marker:{color:GCOL[d],opacity:0.45,line:{width:1,color:GCOL[d]}},
+      barTraces.push({x:[GXD[d]],y:[m],type:"bar",width:0.62,marker:{color:GCOL[d],opacity:0.45,line:{width:1,color:GCOL[d]}},
         name:String(d),showlegend:false,hovertemplate:`mean %{y:.3g} ± ${err.toPrecision(3)} (${errType.toUpperCase()})<extra>${d}</extra>`,
         error_y:{type:"data",array:[err],visible:true,color:"#334155",thickness:1.4,width:6}});
     // categorical: clamp the point spread so all points sit within the bar (width 0.62, use 0.44)
     const jitG=NUMERIC? jit : Math.min(jit, 0.44/Math.max(idx.length-1,1));
-    ptTraces.push({x:idx.map((_,q)=>GX[d]+(q-(idx.length-1)/2)*jitG),y:ys,mode:"markers",type:"scatter",
+    ptTraces.push({x:idx.map((_,q)=>GXD[d]+(q-(idx.length-1)/2)*jitG),y:ys,mode:"markers",type:"scatter",
       name:String(d),text:idx.map(j=>S[j].id),marker:{size:9,color:GCOL[d],line:{width:1,color:"#fff"}},showlegend:false,
       hovertemplate:"%{text}<br>%{y:.3g}<extra>"+d+"</extra>"});
-    mx.push(GX[d]); my.push(m); merr.push(err);
+    mx.push(GXD[d]); my.push(m); merr.push(err);
     if(idx.length>=2){ testGroups.push(idx.map(lgU)); testNames.push(d); }
   }
   if(NUMERIC)
@@ -4253,7 +4268,7 @@ function buildGenePlot(g){
     pwShown = el("pwsel").value==="all"? pw.filter(r=>r.padj!=null&&r.padj<0.05).slice(0,8) : pw.filter(r=>!r.untestable);
     const step=(ymax-ymin)*0.11 || 1; brStep=step;
     pwShown.forEach((r,k)=>{
-      const y=ymax+step*(k+1), x1=GX[r.a], x2=GX[r.b];
+      const y=ymax+step*(k+1), x1=GXD[r.a], x2=GXD[r.b];
       shapes.push({type:"line",x0:x1,x1:x2,y0:y,y1:y,line:{color:"#475569",width:1.2}},
                   {type:"line",x0:x1,x1:x1,y0:y,y1:y-step*0.35,line:{color:"#475569",width:1.2}},
                   {type:"line",x0:x2,x1:x2,y0:y,y1:y-step*0.35,line:{color:"#475569",width:1.2}});
@@ -4267,7 +4282,7 @@ function buildGenePlot(g){
   }
   const layout={margin:{t:48,b:45,l:60,r:10},font:{size:12},
     title:{x:0.5,xanchor:"center",text:geneTitle(g),font:{size:15}},
-    xaxis:AXX(),yaxis:{title:scale==="log"?"log₂ expression":"linear expression",rangemode:"tozero"},
+    xaxis:AXX(GL),yaxis:{title:scale==="log"?"log₂ expression":"linear expression",rangemode:"tozero"},
     legend:{orientation:"h",y:1.02,yanchor:"bottom",x:1,xanchor:"right"},barmode:"overlay",boxmode:"overlay",violinmode:"overlay",
     shapes,annotations:pAnnos,
     // data export: every pairwise test, with whether it is drawn as a bracket
@@ -4294,14 +4309,15 @@ function twoFactor(){
   const parts=FACTOR.split(COMBO_SEP); if(parts.length!==2) return null;
   const cellOf={};
   for(const g of GROUPS){ const p=String(g).split(" \u00b7 "); if(p.length!==2) return null; cellOf[g]=p; }
+  const GL=liveGroups();   // a level with no included sample is dropped, so an emptied cell leaves no empty column or line
   const tf=timeFactorOf(pending.factors, parts);
   const xi= tf? parts.indexOf(tf) : 1, si=1-xi;
   const uniq=a=>[...new Set(a)];
-  const xRaw=uniq(GROUPS.map(g=>cellOf[g][xi])), sLv=uniq(GROUPS.map(g=>cellOf[g][si]));
+  const xRaw=uniq(GL.map(g=>cellOf[g][xi])), sLv=uniq(GL.map(g=>cellOf[g][si]));
   const numericX=groupsAreNumeric(xRaw);
   const xLv= numericX? xRaw.slice().sort((a,b)=>Number(a)-Number(b)) : xRaw.slice().sort(natCmp);
   if(xLv.length<2||sLv.length<2) return null;
-  const cell=(sv,xv)=>GROUPS.find(g=>cellOf[g][si]===sv&&cellOf[g][xi]===xv);
+  const cell=(sv,xv)=>GL.find(g=>cellOf[g][si]===sv&&cellOf[g][xi]===xv);
   return {xName:parts[xi], sName:parts[si], xLv, sLv, cell, numericX, cellOf, xi, si};
 }
 function comboFor(f){
@@ -4725,7 +4741,7 @@ function drawCompare(){
   el("cmpchart").value=CMPCHART; el("cmparr").value=CMPARR;
   const chart=CMPCHART, showPts=el("cmppts").checked, useZ=el("comparez").checked;
   el("cmparrwrap").style.display= chart==="profile"? "none" : "";
-  const LM=dispM(), gi=groupsIdx(), gs=GROUPS.filter(d=>gi[d].length>0);
+  const LM=dispM(), gi=groupsIdx(), gs=GROUPS.filter(d=>gi[d].length>0), GXD=liveX(gs);
   // per-gene sample values, optionally z-scored across all included samples of the shown groups
   const vals=compareList.map(g=>{
     const all=[]; gs.forEach(d=>gi[d].forEach(j=>all.push(LM[g*nS+j])));
@@ -4738,8 +4754,8 @@ function drawCompare(){
   const zTxt=useZ?" of z-scored values":"";
   if(chart==="profile"){
     compareList.forEach((g,i)=>{ const ms=gs.map(d=>mean(vals[i][d])), c=PAL[i%PAL.length];
-      traces.push({x:gs.map(d=>GX[d]),y:ms,mode:"lines+markers",type:"scatter",name:GENES[g],line:{color:c,width:2},marker:{size:8,color:c}}); });
-    layoutX=AXX();
+      traces.push({x:gs.map(d=>GXD[d]),y:ms,mode:"lines+markers",type:"scatter",name:GENES[g],line:{color:c,width:2},marker:{size:8,color:c}}); });
+    layoutX=AXX(gs);
     note=`Lines: group means${zTxt}.`;
   } else {
     // outer = categories on the x axis; inner = coloured series within each category (legend)
@@ -5657,10 +5673,11 @@ function drawPatterns(){
   const cnt=new Array(k).fill(0); km.asg.forEach(c=>cnt[c]++);
   const order=Array.from({length:k},(_,c)=>c).sort((a,b)=>cnt[b]-cnt[a]);
   patState={top,profiles,km,gs,order,cnt};
-  const traces=order.map((c,ci)=>({x:gs.map(d=>GX[d]),y:km.cents[c],mode:"lines+markers",type:"scatter",
+  const GXD=liveX(gs);
+  const traces=order.map((c,ci)=>({x:gs.map(d=>GXD[d]),y:km.cents[c],mode:"lines+markers",type:"scatter",
     name:`P${ci+1} (n=${cnt[c]})`,line:{color:PAL[ci%PAL.length],width:3},marker:{size:7}}));
   Plotly.react("p_pat",traces,{margin:{t:36,b:42,l:55,r:10},font:{size:12},
-    xaxis:AXX(),yaxis:{title:"mean z-profile"},legend:{orientation:"h",y:1.02,yanchor:"bottom",x:1,xanchor:"right"}},PL);
+    xaxis:AXX(gs),yaxis:{title:"mean z-profile"},legend:{orientation:"h",y:1.02,yanchor:"bottom",x:1,xanchor:"right"}},PL);
   onPlotClick(el("p_pat"), ev=>showPatCluster(ev.points[0].curveNumber));
   el("patlisthdr").textContent="Click a pattern line to list its genes"+PATELBOW;
   el("patlist").innerHTML=""; el("patexport").style.display="none";
@@ -5696,16 +5713,16 @@ function drawGeneSet(){
   const an=testG.length>=2?anova(testG):null;
   info.textContent=`Matched ${found.length}/${toks.length} genes`+(missing.length?` (unmatched: ${missing.slice(0,10).join(", ")}${missing.length>10?"…":""})`:"")+
     (an?` · module ANOVA across groups: p = ${fmtP(an.p)}`:"");
-  const gs=GROUPS.filter(d=>gi[d].length>0);
-  const jit=jitterGap()*0.14;
-  const pts=GROUPS.map(d=>{ const qq=gi[d];
-    return {x:qq.map((q,z)=>GX[d]+(z-(qq.length-1)/2)*jit),y:qq.map(q=>scores[q]),mode:"markers",type:"scatter",
+  const gs=GROUPS.filter(d=>gi[d].length>0), GXD=liveX(gs);
+  const jit=jitterGap(gs)*0.14;
+  const pts=gs.map(d=>{ const qq=gi[d];
+    return {x:qq.map((q,z)=>GXD[d]+(z-(qq.length-1)/2)*jit),y:qq.map(q=>scores[q]),mode:"markers",type:"scatter",
       name:String(d),text:qq.map(q=>S[idx[q]].id),marker:{size:9,color:GCOL[d],line:{width:1,color:"#fff"}},showlegend:false}; });
-  pts.push({x:gs.map(d=>GX[d]),y:gs.map(d=>mean(gi[d].map(q=>scores[q]))),mode:NUMERIC?"lines+markers":"markers",name:"mean",
+  pts.push({x:gs.map(d=>GXD[d]),y:gs.map(d=>mean(gi[d].map(q=>scores[q]))),mode:NUMERIC?"lines+markers":"markers",name:"mean",
     line:{color:"#334155",width:2},marker:{size:NUMERIC?6:10,color:"#334155",symbol:NUMERIC?"circle":"diamond-wide"}});
   plot.style.display="block";
   Plotly.react("p_gs",pts,{margin:{t:36,b:42,l:60,r:10},font:{size:12},
-    xaxis:AXX(),yaxis:{title:"module score (mean z)"},legend:{orientation:"h",y:1.02,yanchor:"bottom",x:1,xanchor:"right"}},PL);
+    xaxis:AXX(gs),yaxis:{title:"module score (mean z)"},legend:{orientation:"h",y:1.02,yanchor:"bottom",x:1,xanchor:"right"}},PL);
 }
 
 /* ================= enrichment (ORA) ================= */
@@ -6534,7 +6551,7 @@ el("copymethods").addEventListener("click",()=>{
 
 /* ================= heatmap ================= */
 el("heatN").addEventListener("change",drawHeat);
-let heatClusters=null;
+let heatClusters=null, HEATSRC=null;
 function drawHeat(){
   const LM=dispM();
   const N0=Math.min(parseInt(el("heatN").value,10)||50, nG);
@@ -6575,6 +6592,8 @@ function drawHeat(){
     if(el("heatsrc").value==="var") el("heatnote").innerHTML="";
   }
   const N=top.length;
+  // what the heatmap shows, for the caption of the summary figure
+  HEATSRC={kind:/most variable genes\.$/.test(note)? "var" : el("heatsrc").value, n:N, label:GENELIST? GENELIST.label : "", plot:dePlot==="volcano"? "volcano" : "MA"};
   const Z=top.map(g=>{ const row=idx.map(j=>LM[g*nS+j]); const m=mean(row), sd=Math.sqrt(variance(row,m))||1;
     return row.map(v=>(v-m)/sd); });
   // --- row ordering ---
@@ -12508,10 +12527,41 @@ Analysis ran entirely client-side; this report is self-contained and shareable.$
 function downloadText(text,fname){
   saveBlob(new Blob([text],{type:"text/plain"}), fname); }
 el("sumfigbtn").addEventListener("click",makeSummaryFigure);
+// Panel d of the summary figure is the enrichment dot plot only when it shows a current over-representation or GSEA
+// result: FRY draws no dot plot, and a result computed before the samples, groups or contrast changed is not used.
+function summaryUsesEnr(){
+  if(!(enrResults&&enrResults.rows&&enrResults.rows.length)) return false;
+  if(enrResults.mode!=="ora"&&enrResults.mode!=="gsea") return false;
+  if(el("p_enrlolli").style.display==="none") return false;
+  if(enrResults._sig!==undefined){ let cur; try{ cur=deSig(); }catch(e){ cur=enrResults._sig; } if(enrResults._sig!==cur) return false; }
+  return true;
+}
+// caption text of panels c and d, from what was drawn
+function summaryHeatText(){
+  const H=HEATSRC||{kind:"var", n:el("heatN").value}, km=el("heatord").value==="kmeans"&&heatClusters&&heatClusters.length;
+  const genes= H.kind==="de"? `the ${H.n} genes with the lowest p-value in the contrast ${el("selB").value} vs ${el("selA").value}`
+    : H.kind==="list"? `${H.n} genes of the list ${H.label}`
+    : H.kind==="sel"? `${H.n} genes selected on the ${H.plot} plot`
+    : `the ${H.n} most variable genes`;
+  const ord= km? `ordered by k-means clustering (k = ${new Set(heatClusters.map(c=>c.cluster)).size}), within each cluster by distance to its centre`
+    : "hierarchically clustered (average linkage, correlation distance)";
+  return `Row-standardized expression (z-score) of ${genes}, ${ord}.`;
+}
+function summaryPanelDText(useEnr){
+  if(!useEnr) return `K-means clustering of per-group mean z-profiles of the ${el("patN").value} most variable genes${PATELBOW? PATELBOW.replace(" · ",", ") : ""}.`;
+  const R=enrResults, lib=R.lib? `; library: ${R.lib}` : "";
+  if(R.mode==="gsea"){
+    const noQ=R.rows.slice(0,15).every(r=>!isFinite(r.q));
+    return R.gseaMode==="samples"
+      ? `Gene-set enrichment: ${R.label}${lib}; dot size reflects leading-edge size, colour the ${noQ? "p-value" : "FDR"}.`
+      : `Gene-set enrichment: ${R.label}, gene permutation, used for ranking only${lib}; dot size reflects leading-edge size, colour the ${noQ? "nominal p-value" : "FDR"}.`;
+  }
+  return `Gene-set enrichment: over-representation (hypergeometric test), ${R.label}${lib}; dot size reflects overlap, colour the FDR.`;
+}
 async function makeSummaryFigure(){
   // render the four canonical panels with current settings
   drawOverview(); drawDE(); drawHeat();
-  const useEnr=!!(enrResults&&enrResults.rows&&enrResults.rows.length);
+  const useEnr=summaryUsesEnr();
   if(!useEnr) drawPatterns();
   const ids=["p_pca","p_volcano","p_heat", useEnr?"p_enrlolli":"p_pat"];
   const W=880,H=640,pad=26,S3=3;
@@ -12547,9 +12597,8 @@ async function makeSummaryFigure(){
 `Figure X. Transcriptome analysis of ${pending&&pending.matrixName||"the dataset"} (${nG.toLocaleString()} genes, ${nInc} samples, factor: ${FACTOR}). `+
 `(a) Principal component analysis of the ${Math.min(2000,nG).toLocaleString()} most variable genes (log₂ scale, gene-centered); shaded regions outline sample groups. `+
 `(b) ${dePlot==="ma"?"MA plot":"Volcano plot"} of differential expression, ${el("selB").value} vs ${el("selA").value} (${deMethodLabel()}; ${nUp} up- and ${nDn} down-regulated at FDR ≤ ${el("selFDR").value}, |log₂FC| ≥ ${el("fcthr").value}; Benjamini–Hochberg correction${(parseInt(el("delabelN").value,10)||0)>0?`; the top ${el("delabelN").value} genes per direction are labeled, ranked by ${el("delabelBy").value==="fc"?"|log₂FC|":el("delabelBy").value==="pi"?"π score (|log₂FC| × −log₁₀ p)":"p-value"}`:""}). `+
-`(c) Row-standardized expression (z-score) of the ${el("heatN").value} most variable genes, hierarchically clustered (average linkage, correlation distance). `+
-`(d) ${useEnr? `Gene-set enrichment (${enrResults.mode==="gsea"?"preranked GSEA, gene-set permutation":"hypergeometric over-representation"}; ${enrResults.label}); dot size reflects ${enrResults.mode==="gsea"?"leading-edge size":"overlap"}, color the FDR.`
-             : `K-means clustering of per-group mean z-profiles of the ${el("patN").value} most variable genes${PATELBOW? PATELBOW.replace(" · ",", ") : ""}.`} `+
+`(c) ${summaryHeatText()} `+
+`(d) ${summaryPanelDText(useEnr)} `+
 `Analysis performed client-side in benchsiDE. ${el("methodstext").textContent?"Methods as described in the analysis report.":""}`;
   downloadText(cap,"rnaseq_summary_figure_caption.txt");
 }
@@ -12762,7 +12811,7 @@ const TIPS={
   addcompare:"Add the current gene to the multi-gene comparison list (up to 10 genes).",
   panelfig:"Exports every listed gene as its own lettered panel, with error bars, sample points, and significance brackets as configured, plus a caption file with the statistics.",
   comparez:"Z-score each gene's profile so temporal shapes are comparable regardless of absolute expression level.",
-  decov:"Adjust the moderated-t model for other design factors (batch, sex, litter\u2026), one or several: per-gene linear model y ~ group + covariate(s), empirical-Bayes squeeze on the residual variance, test on the group coefficient (the limma additive-covariates design). Check one or several. Requires a multi-factor design file; unavailable for voom/Welch (shown unadjusted with a warning).",
+  decov:"Adjust the moderated-t or voom model for other design factors (batch, sex, litter\u2026), one or several: per-gene linear model y ~ group + covariate(s), empirical-Bayes squeeze on the residual variance, test on the group coefficient (the limma additive-covariates design). Check one or several. Requires a multi-factor design file; not applied to the Welch t (shown unadjusted with a warning).",
   selA:"Baseline group A. log₂FC = mean(B) − mean(A), so positive fold changes mean higher in B.",
   selB:"Comparison group B. log₂FC = mean(B) − mean(A).",
   selFDR:"Benjamini–Hochberg false-discovery-rate cutoff for calling a gene significant.",

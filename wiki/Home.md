@@ -1,6 +1,6 @@
 # benchsiDE Knowledgebase
 
-benchsiDE is a bulk RNA-seq analysis application that runs entirely in a web browser. It computes normalization, differential expression, gene-set tests, module screens and cross-dataset comparisons locally, without sending data to a server. Each statistical routine is validated against its reference implementation.
+benchsiDE is a bulk RNA-seq analysis application that runs entirely in a web browser. It computes normalization, differential expression, gene-set tests, module screens and cross-dataset comparisons locally, without sending data to a server. Annotation, ortholog matching and gene-set libraries are built in for human, mouse, rat and pig. Each statistical routine is validated against its reference implementation.
 
 This knowledgebase explains what each part of the application does, how it is computed, and how to interpret it. For task-oriented instructions, see the [User Guide](../docs/user-guide.md).
 
@@ -30,6 +30,7 @@ This knowledgebase explains what each part of the application does, how it is co
 - [Patterns and clustering](Patterns-and-Clustering.md)
 - [Heatmaps](Heatmaps.md)
 - [Co-expression and hub genes](Co-expression-and-Hubs.md)
+- [Sample traits](Sample-Traits.md)
 
 ## Comparing datasets
 

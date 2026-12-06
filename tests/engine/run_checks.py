@@ -1356,6 +1356,109 @@ def print_size_export():
     return ok, r
 
 
+@check
+def summary_figure_caption():
+    # summary figure: panel d is the enrichment dot plot only for a current over-representation or GSEA result (not FRY,
+    # which draws no dot plot, and not a result that is out of date); the caption names the test that was run and
+    # describes the heatmap as drawn (gene source and row order)
+    body = r"""
+  el("species").value="human"; useBuiltinAnno(); el("normsel").value="tmm"; el("fmode").value="fbe";
+  loadFromText(""" + J(mat("GSE54456")) + ", " + J(des("GSE54456")) + r"""); GROUPTYPE="auto"; analyzeNow(); __drain();
+  el("selA").value="normal_skin"; el("selB").value="Psoriasis_skin"; el("selFDR").value="0.05"; el("fcthr").value="1"; deMethod="mod"; DEFIT="all"; DETREAT=false; DECOVSEL=[]; deKey=""; deCache=computeDE();
+  useBuiltin("hallmark_hs"); switchTab("enrich"); __drain(); const out={};
+  const snap=()=>({use:summaryUsesEnr(), c:summaryHeatText(), d:summaryPanelDText(summaryUsesEnr())});
+  drawHeat(); out.none=snap();
+  el("enrsrc").value="de_up"; el("enrmin").value="5"; el("enrmax").value="2000"; enrMethod="ora"; runEnrichment(); __drain(); out.ora=snap();
+  enrMethod="gsea"; runSync(runGSEAGen()); __drain(); out.gseaS=snap(); out.modeS=enrResults.gseaMode;
+  el("gseaperm").value="gene"; runSync(runGSEAGen()); __drain(); out.gseaG=snap(); out.modeG=enrResults.gseaMode; el("gseaperm").value="auto";
+  enrMethod="fry"; runSync(runFRYGen()); __drain(); out.fry=snap();
+  enrMethod="ora"; runEnrichment(); __drain(); el("heatsrc").value="de"; el("heatord").value="kmeans"; el("heatK").value="3"; drawHeat(); out.deKm=snap();
+  el("samplebar")._h["change"]({target:{dataset:{i:"5"}, checked:false, classList:{contains:()=>false}}}); __drain(); drawHeat(); out.stale=snap();
+  out.tip=/moderated-t or voom model/.test(TIPS.decov)&&!/unavailable for voom/.test(TIPS.decov);
+  print("R " + JSON.stringify(out));
+"""
+    o = run(APP, body, timeout=1800)
+    R = [json.loads(l[2:]) for l in o.split("\n") if l.startswith("R ")]
+    if not R: return False, {"error": o[-600:]}
+    r = R[0]
+    ok = (r["none"]["use"] is False and "most variable genes, hierarchically clustered" in r["none"]["c"] and r["none"]["d"].startswith("K-means")
+          and r["ora"]["use"] and "over-representation (hypergeometric test)" in r["ora"]["d"] and "colour the FDR" in r["ora"]["d"]
+          and r["modeS"] == "samples" and r["gseaS"]["use"] and "sample permutation" in r["gseaS"]["d"] and "gene permutation" not in r["gseaS"]["d"] and "colour the FDR" in r["gseaS"]["d"]
+          and r["modeG"] == "genes" and "gene permutation, used for ranking only" in r["gseaG"]["d"] and "nominal p-value" in r["gseaG"]["d"]
+          and r["fry"]["use"] is False and r["fry"]["d"].startswith("K-means")
+          and r["deKm"]["use"] and "50 genes with the lowest p-value in the contrast Psoriasis_skin vs normal_skin" in r["deKm"]["c"] and "k-means clustering (k = 3)" in r["deKm"]["c"]
+          and r["stale"]["use"] is False and r["tip"] is True
+          and all("Hallmark" in r[k]["d"] for k in ("ora", "gseaS", "gseaG")))
+    return ok, {k: (v if not isinstance(v, dict) else {"use": v["use"], "d": v.get("d", "")[:70]}) for k, v in r.items()}
+
+
+@check
+def group_removal_axis():
+    # excluding every sample of a group leaves no empty slot on a categorical axis, and no stale tick on a numeric one
+    cat = [f"{g}_{i}" for g in ("aHet", "bMut", "cWTimq", "dWTctrl") for i in (1, 2, 3, 4)]
+    MC = _synth_counts(cat, seed=5, eff=(0, 1, 2, 3))
+    DC = "sample\tgroup\n" + "".join(f"{c}\t{c.split('_')[0]}\n" for c in cat)
+    day = [f"S{i}" for i in range(1, 17)]
+    MD = _synth_counts(day, seed=6)
+    DD = ("\t" + "\t".join(day) + "\nStrain\t" + "\t".join(["A"] * 8 + ["B"] * 8)
+          + "\nDay\t" + "\t".join(["0", "0", "2", "2", "4", "4", "7", "7"] * 2) + "\n")
+    body = r"""
+  el("species").value="mouse"; useBuiltinAnno(); el("normsel").value="tmm"; el("fmode").value="fbe";
+  const out={};
+  const ax=id=>{ for(let i=plotlyCalls.length-1;i>=0;i--) if(plotlyCalls[i].id===id) return plotlyCalls[i].layout.xaxis||{}; return {}; };
+  function snap(){
+    const o={};
+    const bp=buildGenePlot(0);
+    o.gene=bp.layout.xaxis.ticktext.slice(); o.geneX=bp.layout.xaxis.tickvals.slice();
+    const xs=[]; bp.data.forEach(t=>(t.x||[]).forEach(v=>{ if(typeof v==="number") xs.push(v); }));
+    o.span=[Math.min(...xs), Math.max(...xs)];
+    el("gsinput").value="g1 g8 g15 g22"; drawGeneSet(); __drain(); o.module=(ax("p_gs").ticktext||[]).slice();
+    compareList=[0,1,2]; CMPCHART="profile"; drawCompare(); __drain(); o.compare=(ax("p_compare").ticktext||[]).slice();
+    el("patK").value="2"; drawPatterns(); __drain(); o.pattern=(ax("p_pat").ticktext||[]).slice();
+    return o;
+  }
+  // a whole group excluded through the group checkbox of the sample list
+  const dropGroup=g=>{ el("samplebar")._h["change"]({target:{dataset:{g:g}, checked:false, classList:{contains:c=>c==="grpall"}}}); __drain(); };
+  loadFromText(""" + J(MC) + ", " + J(DC) + r"""); GROUPTYPE="auto"; analyzeNow(); __drain();
+  out.catBefore=snap(); dropGroup("cWTimq"); out.catAfter=snap(); out.catGroups=GROUPS.slice();
+  loadFromText(""" + J(MD) + ", " + J(DD) + r"""); applyFactor("Day"); GROUPTYPE="auto"; analyzeNow(); __drain();
+  out.numBefore=snap(); dropGroup("4"); out.numAfter=snap(); out.numeric=NUMERIC;
+  // a combined grouping: emptying one day removes its column rather than leaving one blank
+  applyFactor("Strain × Day"); GROUPTYPE="auto"; analyzeNow(); __drain();
+  const T0=twoFactor(); out.tf0=T0&&T0.xLv.slice();
+  S.forEach((s,i)=>{ if(String(s.group).split(" · ")[1]==="2") included[i]=false; });
+  const T1=twoFactor(); out.tf1=T1&&T1.xLv.slice();
+  out.tfAxis=(buildTwoFactorPlot(0, T1).layout.xaxis.ticktext||[]).slice();
+  print("RES " + JSON.stringify(out));"""
+    o = run(APP, body, timeout=900)
+    R = lines_with(o, "RES ")
+    if not R: return False, {"error": o[-600:]}
+    r = R[0]
+    cb, ca, nb, na = r["catBefore"], r["catAfter"], r["numBefore"], r["numAfter"]
+    four = ["aHet", "bMut", "cWTimq", "dWTctrl"]   # the group dropped below sits in the middle, so a leftover slot shows up in the span
+    ok = (
+        # the analysed group set is untouched; only what is drawn changes
+        sorted(r["catGroups"]) == sorted(four)
+        # before: every group drawn, in order
+        and all(cb[k] == four for k in ("gene", "module", "compare", "pattern"))
+        and cb["geneX"] == [0, 1, 2, 3]
+        # after: the emptied group is gone from every one of the four plots, and the rest close up
+        and all(ca[k] == ["aHet", "bMut", "dWTctrl"] for k in ("gene", "module", "compare", "pattern"))
+        and ca["geneX"] == [0, 1, 2]
+        # nothing is drawn in the slot the removed group used to hold
+        and cb["span"][1] > 2.9 and ca["span"][1] < 2.5
+        # numeric axis: the tick goes, the remaining levels keep their own values, so the time course is not compressed
+        and r["numeric"] and nb["gene"] == ["0", "2", "4", "7"] and nb["geneX"] == [0, 2, 4, 7]
+        and na["gene"] == ["0", "2", "7"] and na["geneX"] == [0, 2, 7]
+        and all("4" not in na[k] and len(na[k]) == 3 for k in ("module", "compare", "pattern"))
+        # combined grouping: the emptied day is not left as a blank column
+        and r["tf0"] == ["0", "2", "4", "7"] and r["tf1"] == ["0", "4", "7"] and r["tfAxis"] == ["0", "4", "7"]
+    )
+    return ok, {"catBefore": cb["gene"], "catAfter": ca["gene"], "catAfterX": ca["geneX"], "span": ca["span"],
+                "numBefore": nb["gene"], "numAfterX": na["geneX"],
+                "module": ca["module"], "compare": ca["compare"], "pattern": ca["pattern"],
+                "twoFactor": [r["tf0"], r["tf1"], r["tfAxis"]]}
+
 if __name__ == "__main__":
     only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
     fails = 0

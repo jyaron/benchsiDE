@@ -14,16 +14,16 @@ All QC displays are on the Overview & QC tab and use only the included samples.
 | RLE | Relative log expression per sample | Boxes not centred on zero indicate a normalization problem |
 | Expression density | Gaussian kernel density per sample (nrd0 bandwidth) | Curves that do not overlay |
 | Library complexity and saturation | Detected genes against depth | Samples that would gain genes with more sequencing |
-| Sex check (mouse, human) | Expression of sex-specific genes | Mismatch with recorded sex; sample swaps |
+| Sample identity (sex) check (human, mouse, rat, pig) | Expression of sex-specific genes | Mismatch with recorded sex; sample swaps |
 | Biotype composition | Share of expressed genes by biotype | Unexpected rRNA or mitochondrial content |
 
 ## Automatic warnings
 
-The top of the tab lists flags such as low-depth samples and samples whose correlation profile resembles another group.
+The top of the tab lists flags such as low-depth samples and samples whose correlation profile resembles another group. For a sequencing-service delivery, the mapping statistics are listed per sample, and a sample with an unusually low fraction of uniquely mapped reads is flagged.
 
 ## Excluding samples
 
-Untick a sample in the sample bar to exclude it from every statistic. Exclusions are stored in session files and reported in the methods text. Record the reason for any exclusion.
+Untick a sample in the sample bar to exclude it from every statistic. Results started with a **Run** button show an out-of-date notice until they are run again. Exclusions are stored in session files and reported in the methods text. Record the reason for any exclusion.
 
 ## Sample dendrogram
 

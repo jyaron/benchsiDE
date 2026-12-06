@@ -12,7 +12,7 @@ Outputs:
 
 ## Venn diagrams
 
-Select two or three contrasts and a direction (either, up only, down only). Region counts are exact set partitions. Circle areas are not proportional to counts, because exact area-proportional three-set diagrams are generally impossible; the plot states this. Click a region to list its genes; **Export regions CSV** writes every gene with its membership pattern.
+Select two or three contrasts and a direction (either, up only, down only). Region counts are exact set partitions. Circle areas are not proportional to counts, because exact area-proportional three-set diagrams are generally impossible; the plot states this. Click a region to list its genes; the list can be drawn as a heatmap, tested for enrichment, compared in the Gene Explorer, copied or exported. **Export regions CSV** writes every gene with its membership pattern.
 
 ## Comparing two contrasts
 

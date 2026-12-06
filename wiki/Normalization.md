@@ -10,7 +10,7 @@ TMM factors match edgeR to machine precision on the validation datasets. On data
 
 ## Library-size CPM only
 
-Scales by column totals without TMM factors. Available for comparison, or when the TMM assumption (most genes not differentially expressed) is known to fail.
+Scales by the column totals of the genes kept after filtering, without TMM factors (as edgeR after filtering with `keep.lib.sizes = FALSE`). Available for comparison, or when the TMM assumption (most genes not differentially expressed) is known to fail.
 
 ## Normalized input
 

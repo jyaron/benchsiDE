@@ -1,6 +1,17 @@
-# benchsiDE validation report (1.0.0-rc.3)
+# benchsiDE validation report (1.0.0)
 
 This report summarizes the end-to-end validation of benchsiDE on public data. Detailed results for each part are in `validation/study/`: VAL_DE.md (differential expression against limma, edgeR and DESeq2), VAL_ENR.md (gene-set tests, Discovery, clustering), VAL_XDS.md (cross-dataset comparison and meta-analysis), VAL_CAL.md (false-positive calibration on null data and positive controls) and VAL_UNT.md (Gene Explorer, Patterns, QC, power, input handling, sessions, exports). The study tested 0.22.0-beta.
+
+## Release 1.0.0
+
+Release 1.0.0 contains the changes made after the signature-transfer study below: loading of sequencing-service deliveries, the sample-name syntax, pig annotation, ortholog matching and homology families among human, mouse, rat and pig, gene-set libraries for rat and pig, gene names used as given, the enrichment table download, out-of-date notices, the choice of k with an elbow plot, and figure export at print size. These change how data are read, how genes are matched and how figures are drawn; they do not change a statistical routine, and they were not compared with R. They are covered by the engine checks (`tests/engine/`, 33 checks, listed in `tests/engine/README.md`), which run the application's script on public and synthetic data:
+
+- The ortholog tables, the pig annotation and the rat and pig gene-set libraries are rebuilt from their sources by `scripts/build_orthology.py`, which reproduces the embedded tables. A human dataset relabelled with rat orthologs gives the human enrichment result with the rat library.
+- A synthetic sequencing-service delivery loaded from its files gives the library sizes of its count columns, and groups read by the sample-name syntax give the identical analysis to the same grouping supplied as a design file.
+- The caption saved with the summary figure names the gene-set test that was run and describes the heatmap as drawn.
+- Two sweeps run every tab and analysis and click every export button on public datasets: no error, no undefined or non-finite value on the page, in a plot or in an exported file, and each statistic drawn on a figure is in its data export.
+
+Continuous integration runs the browser tests (54 tests: self-test, external validation, network policy and layout, in Chromium, Firefox and WebKit on both builds) and the engine checks on every push. Two limits apply: the rat and pig gene-set libraries are human sets transferred through orthologs and are not curated for those species, and the print-size figure layout was verified in the engine by its layout values, not by inspection of rendered figures in each browser.
 
 ## Release candidate 1.0.0-rc.3
 
@@ -57,6 +68,9 @@ The external validation (48 checks against R on GSE63310; 59 since the hub-neigh
 | RRHO map | Descriptive | RRHO package parity; p-values assume independent genes |
 | Signature transfer | Validated | positive control separates groups; direction required |
 | Mouse–human orthologs | Validated | MGI one-to-one pairs |
+| Orthologs and homology families with rat and pig (from 1.0.0) | Checked | tables reproduced from MGI and Ensembl Compara by script; engine checks |
+| Gene-set libraries for rat and pig (from 1.0.0) | Descriptive | human MSigDB sets transferred through orthologs; not curated for the species; marked in the app |
+| Gene names used as given (from 1.0.0) | Descriptive | pairing rests on the provider's annotation; marked in the app |
 | Interaction contrasts (from 1.0.0-rc.1) | Validated | limma parity on GSE143688, 12 fits (t 4.6e-13; counts exact) |
 | Hub module preservation | Validated | WGCNA parity in 15 hub × dataset combinations |
 | Heatmap clustering, k-means, silhouette auto-k | Descriptive | row-order invariant; silhouette as cluster::silhouette |
@@ -65,7 +79,7 @@ The external validation (48 checks against R on GSE63310; 59 since the hub-neigh
 | Power calculator | Validated | RNASeqPower parity; pilot CV now biological CV |
 | QC (MDS, RLE, densities, saturation) | Validated / descriptive | limma plotMDS parity; densities vs R KDE |
 | Excel/Prism export | Checked | 185 plot exports in four configurations (1.0.0-rc.1 regression) |
-| Browser behaviour | Checked in part | self-test 19/19 in Chrome 154 (macOS); other browsers not assessed |
+| Browser behaviour | Checked in part | from 1.0.0-rc.1, self-test, external validation, network policy and layout in Chromium, Firefox and WebKit in continuous integration; in the earlier study, self-test 19/19 in Chrome 154 (macOS) |
 
 *Validated*: agrees numerically with the reference implementation and behaves as expected on null and positive-control data. *Descriptive*: the output is a display or summary without a calibrated test. *Exploratory*: a test whose error rate is not controlled; results are labelled in the app.
 

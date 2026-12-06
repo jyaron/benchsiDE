@@ -2,7 +2,7 @@
 
 ## Covariate adjustment
 
-With a design file containing more than one factor, the moderated t method can adjust for additional factors. The model per gene is
+With a design file containing more than one factor, the moderated t and voom can adjust for additional factors. The model per gene is
 
 log₂ expression ~ group + covariate₁ + covariate₂ + …
 
@@ -14,7 +14,7 @@ and the test is on the group coefficient. Variance moderation uses the residual 
 | Numeric with more than two distinct values | Continuous slope |
 | Numeric with two values | Indicator |
 
-Covariate-adjusted results match limma `lmFit` with the corresponding design matrix and `eBayes`.
+Covariate-adjusted results match limma `lmFit` with the corresponding design matrix and `eBayes`; with voom they follow limma's `voom`, `lmFit` and `contrasts.fit` workflow (see [Differential expression](Differential-Expression.md)). A covariate that cannot be estimated (aliased with the groups) is dropped and is not described as adjusted for.
 
 ## Paired and blocked designs
 
@@ -45,4 +45,4 @@ benchsiDE refuses to fit, and states the reason, when:
 
 ## Other methods
 
-voom and Welch t results are unadjusted. When a covariate is selected with these methods, the results carry an explicit warning.
+Welch t results are unadjusted. When a covariate is selected with this method, the results carry an explicit warning.

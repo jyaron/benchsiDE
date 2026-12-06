@@ -1,12 +1,16 @@
 # Tests
 
-`selftest.spec.js` runs in Chromium, Firefox and WebKit through Playwright. It contains:
+The Playwright suite runs in Chromium, Firefox and WebKit, on the online build and the offline build (54 tests, 18 in each browser).
 
-1. The in-app numerical self-test (21 components compared with embedded edgeR, limma, metafor, scipy and statsmodels references), on both the CDN build and the offline build.
-2. The demo dataset (GSE63310) analyzed with TMM normalization and voom, under both filter modes, against results pinned from an independent R analysis.
-3. An interface test of the **Validate statistics** button.
+| File | Content |
+|---|---|
+| `selftest.spec.js` | The in-app numerical self-test (21 components compared with embedded edgeR, limma, metafor, scipy and statsmodels references); the demo dataset (GSE63310) analysed with TMM normalization and voom under both filter modes, against results pinned from an independent R analysis; the **Validate statistics** button |
+| `validation.spec.js` | The external validation: the demo dataset analysed by the application and compared with the R reference values in `validation/gse63310_reference.json` (70 checks; see `VALIDATION.md`) |
+| `privacy.spec.js` | The Content-Security-Policy: no request other than the page and the pinned plotting library; a network request made from the page is refused |
+| `layout.spec.js` | On every tab and at three window widths, each control is on the same line as the text that names it; a group dragged in the sample bar takes the position at which it is dropped |
+| `freeze.spec.js` | Regression tests of features added up to the 1.0.0 release candidates |
 
-`validation.spec.js` runs the external validation: the demo dataset is analyzed by the application and compared with the R reference values in `validation/gse63310_reference.json` (70 checks; see `VALIDATION.md`).
+`engine/` holds the engine checks, which run the application's script outside a browser on public datasets; see `engine/README.md`.
 
 Run locally:
 

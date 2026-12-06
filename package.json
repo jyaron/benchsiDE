@@ -1,7 +1,7 @@
 {
   "name": "benchside",
-  "version": "1.0.0-rc.3",
-  "description": "Validated, client-side RNA-seq differential expression and discovery analysis in a single HTML file",
+  "version": "1.0.0",
+  "description": "Differential expression and cross-dataset analysis of RNA-seq counts in the web browser, in a single HTML file",
   "scripts": {
     "test": "playwright test",
     "build:offline": "python3 scripts/build_offline.py",
@@ -11,7 +11,7 @@
   "devDependencies": {
     "@playwright/test": "^1.44.0"
   },
-  "license": "MIT",
+  "license": "GPL-3.0-or-later",
   "repository": {
     "type": "git",
     "url": "https://github.com/jyaron/benchsiDE.git"

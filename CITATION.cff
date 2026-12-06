@@ -1,30 +1,38 @@
 cff-version: 1.2.0
 message: "If you use benchsiDE, please cite it as below."
-title: "benchsiDE: validated, client-side RNA-seq differential expression and discovery analysis"
-version: 1.0.0-rc.3
-date-released: "2026-10-04"
+title: "benchsiDE: differential expression and cross-dataset analysis of RNA-seq counts in the web browser"
+version: 1.0.0
+date-released: "2026-11-26"
 abstract: >-
   benchsiDE is a single-file web application for bulk RNA-seq analysis that runs
   entirely in the browser; expression data are not transmitted. It implements TMM
   normalization, filterByExpr filtering, moderated t, voom and covariate models,
-  moderated F, interaction contrasts, gene-set testing (over-representation, GSEA,
-  CAMERA, FRY), module discovery and cross-dataset comparison with random-effects
-  meta-analysis (REML, Hartung-Knapp) and human-mouse homology families. Each statistical routine is validated
-  against its reference implementation (edgeR, limma, metafor, RRHO, RNASeqPower,
-  scipy, statsmodels) by an in-browser self-test and by an external validation on a public
-  dataset (GEO GSE63310).
+  fold-change threshold tests (TREAT), moderated F, interaction contrasts, gene-set
+  testing (over-representation, GSEA, CAMERA, FRY), module discovery, co-expression
+  networks and cross-dataset comparison with random-effects meta-analysis (REML,
+  Hartung-Knapp), signature replication and homology families among human, mouse,
+  rat and pig. Each statistical routine is checked against its reference
+  implementation (edgeR, limma, metafor, RRHO, RNASeqPower, scipy, statsmodels) by
+  an in-browser self-test, by an external validation on a public dataset (GEO
+  GSE63310) and by randomized comparison with R.
 authors:
+  - family-names: "Nezhadi"
+    given-names: "Sepideh"
+  - family-names: "Rege"
+    given-names: "Kaushal"
   - family-names: "Yaron"
     given-names: "Jordan R."
     orcid: "https://orcid.org/0000-0002-4133-474X"
     affiliation: "Arizona State University"
 repository-code: "https://github.com/jyaron/benchsiDE"
 url: "https://www.benchside.org"
-license: MIT
+license: GPL-3.0-or-later
 keywords:
   - RNA-seq
   - differential expression
   - gene-set testing
+  - meta-analysis
+  - cross-species comparison
   - client-side
   - limma
   - edgeR

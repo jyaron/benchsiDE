@@ -2,7 +2,7 @@
 
 This guide takes you from an expression matrix to reportable results, one step at a time. Each tutorial names the exact controls you will use. Concepts, statistical definitions and troubleshooting are covered in more depth in the [Knowledgebase](../wiki/Home.md).
 
-Version covered: 1.0.0-rc.3. The application is at <https://www.benchside.org>; source code and releases are at <https://github.com/jyaron/benchsiDE>.
+Version covered: 1.0.0. The application is at <https://www.benchside.org>; source code and releases are at <https://github.com/jyaron/benchsiDE>.
 
 ## Contents
 
@@ -87,7 +87,7 @@ batch       b1          b1          b2
 
 Rules:
 
-- Sample names must match the matrix column headers exactly.
+- The file is tab- or comma-separated. Sample names must match the matrix column headers; a value suffix kept from the matrix (`_count`, `_cpm`, `_tpm`) is ignored.
 - The first factor is used for grouping by default, except that a time factor is used when there is one: a column named as a time (for example `Day`, `Time`, `Hours`, `Week`, `dpi`) whose values are numbers with at least three distinct values. The review step states which factor is used. Select a different one under **Group by factor**. Other factors become available as covariates; with two factors, the combined factor (for example `Strain × Day`) gives one group per combination. When a time factor is crossed with one other factor (every combination present), the combined factor is the default.
 - Each sample column should have its own name. If names repeat (for example `m5, m5, m5, m5+baf, m5+baf, m5+baf`), the repeats are numbered in file order (`m5_1`, `m5_2`, `m5_3`, `m5+baf_1`, …) and the review step says so. Without a design file, columns with the same name are put in one group. A design file may repeat the names in the same order, or use the numbered names.
 - Any line-ending convention (Windows, Unix, classic Mac) is accepted.
@@ -409,11 +409,11 @@ The Compare datasets tab relates your session (dataset A) to any number of other
 
 ### Step 1. Add a dataset
 
-1. Set **species of next dataset** (same as session, mouse or human).
+1. Set **species of next dataset** (same as session, human, mouse, rat or pig). For a matrix whose provider named genes by human symbols, tick **use its gene names as given** (see Step 2).
 2. Click **Add dataset (matrix)** and select the file.
 3. Optionally click **Design for last added** and select its design file.
 
-The slot reports how many genes matched. If the count is low, the message names the identifier types on both sides and the remedy.
+The slot reports how many genes matched. If the count is low, the message names the identifier types on both sides and the remedy. A dataset that shares samples with the session or with another dataset (the same file loaded twice, in full or in part) is marked with a red notice; it is left out of the meta-analysis by default and out of the pooled signature replication and the across-dataset family and hub analyses, and should be removed.
 
 Each dataset has a name field. A GEO file such as `GSE54456_raw_counts_GRCh38.p13_NCBI.tsv` is named `GSE54456` by default. Type any other name (for example `Li et al. 2014`) and press Enter; it is used in every plot, table, export and the methods text. The session's own dataset is named in the field above the slots (default "A (this session)"), and that name is saved with the session.
 
@@ -485,7 +485,7 @@ Many genes have no one-to-one ortholog (for example the mouse Serpinb3a to Serpi
 4. Click a point, or **plot** in a table row, for per-sample scores in both datasets.
 5. **Clear** resets the panel.
 
-**Family dot plot across all datasets.** Under the scatter, type member symbols of either species into **family dot plot** (for example `SERPINB3, S100A7, LCE3`; a prefix such as `LCE3` matches every LCE3 member), choose how many families, and click **Draw**. Leave the box blank for the families significant in the same direction in the most datasets. Every loaded human or mouse dataset with a two-group contrast is drawn, one coloured point per dataset; filled points are significant at the DE FDR within that dataset, open points are not. Each family is scored in each dataset on that species' own members, so raw values are never merged. Click a family for its per-sample scores in every dataset. The plot does not depend on the X and Y chosen above.
+**Family dot plot across all datasets.** Under the scatter, type member symbols of either species into **family dot plot** (for example `SERPINB3, S100A7, LCE3`; a prefix such as `LCE3` matches every LCE3 member), choose how many families, and click **Draw**. Leave the box blank for the families significant in the same direction in the most datasets. Every loaded human, mouse, rat or pig dataset with a two-group contrast is drawn, one coloured point per dataset; filled points are significant at the DE FDR within that dataset, open points are not. Each family is scored in each dataset on that species' own members, so raw values are never merged. Click a family for its per-sample scores in every dataset. The plot does not depend on the X and Y chosen above.
 
 ### Step 7. Hub neighbourhoods across datasets
 
@@ -532,7 +532,7 @@ To use such names in all analyses, tick **Use the gene names in the matrix as gi
 - The camera icon on any plot saves it as SVG, the recommended format for publication.
 - **Colours** (header): the group palette (default, Okabe–Ito and Tol bright, both colour-blind safe, ColorBrewer Dark2, greyscale), the up/down colours, the heatmap scale (RdBu, PuOr, PiYG, BrBG, blue–white–red) and the continuous scale (viridis, cividis, magma, inferno, greyscale). Any single group can be given its own colour. The choice applies to every plot and export and is saved with the session.
 - The **Download data** icon on any plot saves an Excel workbook of the plotted values, with a sheet laid out as a GraphPad Prism table (Column, Grouped or XY) so the figure can be redrawn in the same style as your other figures. In Prism, create a table of the type named on the Notes sheet and paste or import the Prism sheet.
-- **Summary figure** (header) composes a four-panel overview with a caption.
+- **Summary figure** (header) composes four panels with a caption file: PCA, volcano or MA plot, the heatmap as currently drawn, and the enrichment dot plot when a current over-representation or GSEA result is on screen (otherwise the expression patterns). The caption states what each panel shows and the test used.
 - In the Gene Explorer, add genes with **+ Add to comparison**, then choose **Export panel figure** for a multi-panel figure with statistics (one panel per gene), or **Export this figure** for the multi-gene comparison as shown, with its significance brackets.
 
 ### 10.2 Methods text
@@ -545,7 +545,7 @@ The **Auto-generated methods text** card on the Overview & QC tab describes exac
 
 ### 10.4 Sessions
 
-**Save session** writes a JSON file containing all settings: group assignments, design type, method, thresholds, covariates and Discovery settings. **Load session** restores them. The file records the application version, and a warning appears if you load it into a different version. **Load different data** returns to the start screen.
+**Save session** writes a JSON file containing all settings: group assignments, names and order, design type, method, thresholds, covariates, whether gene names are used as given, clustering and Discovery settings, meta-analysis settings and the figure settings (colours, fonts, labels, export size, axes and significance style). It does not contain the expression data or the comparison datasets; add those again after loading the session. **Load session** restores them. The file records the application version, and a warning appears if you load it into a different version. **Load different data** returns to the start screen.
 
 ### 10.5 DESeq2 cross-check
 
@@ -569,7 +569,7 @@ The **Auto-generated methods text** card on the Overview & QC tab describes exac
 
 ### 11.3 Validation on public data (repository)
 
-The repository's validation on public data is not run from the application. It compares the application's results on GEO GSE63310 with R results (70 checks), and is run automatically in Chromium, Firefox and WebKit on every change to the repository (the Actions tab on GitHub shows the result). To run it yourself, see [VALIDATION.md](../VALIDATION.md). The full validation record, with parity on seven public datasets and the false-positive calibration, is in the repository's `validation/` folder.
+The repository's validation on public data is not run from the application. It compares the application's results on GEO GSE63310 with R results (70 checks), and is run automatically in Chromium, Firefox and WebKit on every change to the repository (the Actions tab on GitHub shows the result). To run it yourself, see [VALIDATION.md](../VALIDATION.md). The repository also runs 33 engine checks on public datasets (`tests/engine/`): every tab and analysis, every export, and loading, annotation, matching between species and figure export; and a randomized comparison with R is recorded in `validation/fuzz/README.md`. The full validation record, with parity on seven public datasets and the false-positive calibration, is in the repository's `validation/` folder.
 
 ---
 
@@ -579,7 +579,9 @@ The repository's validation on public data is not run from the application. It c
 - [ ] Design type matches the experiment (numeric only for ordered variables).
 - [ ] The DE method matches the data (voom or moderated t for counts).
 - [ ] Covariates are included where the design requires them, and are not confounded with the groups.
-- [ ] Gene-set results state which test was used and what question it answers.
+- [ ] Groups read from sample names (automatically or by the sample-name syntax) have been checked on the review step.
+- [ ] Gene-set results state which test was used and what question it answers; for rat and pig, that the library is the human sets transferred through orthologs.
+- [ ] A comparison between species states how genes were matched (one-to-one orthologs, homology families, and gene names used as given if that option was on).
 - [ ] Discovery results are reported as hypotheses unless they survive FDR and are replicated.
 - [ ] A meta-analysis states the model and test, the number of datasets and the samples in each; with two or three datasets, any signature from the z test is reported as exploratory.
 - [ ] The methods text has been copied from the application after the final analysis.

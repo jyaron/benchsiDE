@@ -41,6 +41,14 @@ The fitted trend is shown in the **voom mean–variance trend** panel.
 
 Top genes can be labelled, ranked by p-value (conventional), by |log₂FC|, or by π score (|log₂FC| × −log₁₀ p). The ranking used is stated in figure captions.
 
+## Results table and gene lists
+
+The table of significant genes beside the volcano plot is sorted over all significant genes by clicking a column header (gene, log₂FC, |log₂FC|, p, FDR), and more rows can be shown. Genes selected on the volcano or MA plot by box or lasso are listed in a second sortable table; the selection can be exported, copied, drawn as a heatmap or compared in the Gene Explorer (up to 10 genes), and it is kept when the tab is left and reopened. The genes of a Venn region can in addition be tested for enrichment (see [Multiple contrasts](Multiple-Contrasts.md)).
+
+## Two-factor designs
+
+When the groups are combinations of two factors (for example `Strain × Day`), the **Two-factor design** card compares two levels of one factor at each level of the other (for example two strains at each day), with the model `~ 0 + group` fitted on all groups, and tests the interaction across those levels. The per-level comparisons equal the contrasts of the DE tab for the same groups. The table can be exported and the genes sent to the multi-gene comparison.
+
 ## DESeq2
 
 benchsiDE does not reimplement DESeq2. **DESeq2 script (R)** exports an R script that runs DESeq2 on the original files for the current contrast.

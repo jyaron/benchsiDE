@@ -1,6 +1,6 @@
 # Third-party material embedded in benchsiDE
 
-benchsiDE application code is released under the MIT License (`LICENSE`). The application file embeds the third-party material listed below. The same notice is included in `index.html` itself (a comment at the top of the file, and the **licenses** panel in the application header), so it accompanies every copy of the file.
+benchsiDE application code is released under the GNU General Public License, version 3 or (at your option) any later version (GPL-3.0-or-later; `LICENSE`). The application file embeds the third-party material listed below. The same notice is included in `index.html` itself (a comment at the top of the file, and the **licenses** panel in the application header), so it accompanies every copy of the file.
 
 | Resource | Use in benchsiDE | License | Modification | Terms verified |
 |---|---|---|---|---|
@@ -24,3 +24,14 @@ The MGI, RGD, HGNC, NCBI Gene and Ensembl data are provided by their sources "as
 ## Statistical methods
 
 The statistical algorithms are independent JavaScript implementations validated against their reference implementations. No source code from the reference packages is included.
+
+## Statistical routines derived from GPL software
+
+The statistical routines of benchsiDE were written in JavaScript by transcription from the source code of the reference packages below, and are compared with those packages in the validation. benchsiDE is therefore a derivative work of them and is distributed under a compatible license, GPL-3.0-or-later.
+
+| Package | Used for | License |
+|---|---|---|
+| limma (Bioconductor) | Moderated t and F, limma-trend, voom, TREAT, FRY, CAMERA, removeBatchEffect | GPL (>= 2) |
+| edgeR (Bioconductor) | filterByExpr, TMM normalization (calcNormFactors), log-CPM | GPL (>= 2) |
+| metafor (CRAN) | Random-effects and fixed-effect meta-analysis | GPL (>= 2) |
+| R (stats) | lowess | GPL-2 or GPL-3 |

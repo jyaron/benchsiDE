@@ -1,6 +1,24 @@
 # Changelog
 
-## 1.0.0-rc.3 (2026-10-07)
+## 1.0.0 (2026-11-26)
+
+First release. It contains every change made under the working label 1.0.0-rc.3 (from 2026-10-07), listed below.
+
+License
+- CHANGED: benchsiDE is released under the GNU General Public License, version 3 or later (GPL-3.0-or-later); the release candidates were labelled MIT. The statistical routines were transcribed from the source code of limma, edgeR, metafor and R, which are GPL software, so a GPL-compatible license is required. Updated: LICENSE, the notice at the top of index.html, the Licenses panel in the application, README, CONTRIBUTING, CITATION.cff, package.json, THIRD_PARTY_NOTICES and the knowledgebase page on citing.
+
+Group removal
+- FIXED: excluding every sample of a group left the group's label and its empty slot on the x axis of the gene plot, the multi-gene comparison (profile), the expression patterns and the module score, so the figure showed a gap where the group had been. The drawn groups are now those with at least one included sample, and on a categorical axis the remaining groups close up. On a numeric axis (a day or a dose) the level's tick is removed but the other levels keep their own values, so a time course is not compressed. In a two-factor design, emptying every cell of one level removes that column, or that line, instead of leaving it blank. Group colours, the group order and every statistic are unchanged; the groups themselves are untouched, so restoring the samples restores the slot.
+- Tests: new engine check group_removal_axis.
+
+Summary figure and help text
+- FIXED: the caption saved with the summary figure described panel d as "preranked GSEA, gene-set permutation" for every GSEA result, also when GSEA had been run with sample-label permutation, and as "hypergeometric over-representation" after a FRY run, for which no dot plot is drawn (the panel then showed an earlier or empty plot). Panel d is now the enrichment dot plot only for a current over-representation or GSEA result, and otherwise the expression patterns; the caption names the test that was run, the library, and whether the colour is the FDR or the nominal p-value. An enrichment result computed before the samples, groups or contrast changed is not used.
+- FIXED: the same caption described the heatmap as the most variable genes, hierarchically clustered, whatever was drawn. It now states the gene source (most variable, top DE genes, gene list, plot selection) and the row order (hierarchical clustering or k-means with its k).
+- FIXED: the help text of the covariate option said that covariates were unavailable for voom. They apply to the moderated t and to voom; the Welch t is unadjusted.
+
+Documentation
+- CHANGED: the README, the knowledgebase (`wiki/`), the user guide, the test notes and the validation documents describe the current functions: annotation, ortholog matching and gene-set libraries for human, mouse, rat and pig; gene names used as given; sample-name syntax; sequencing-service deliveries; two-factor designs; choice of k with an elbow plot; out-of-date notices; the enrichment table download; figure export at print size; the engine checks. Statements that no longer held were corrected (covariates with voom, the GSEA permutation scheme, the numbers of self-test components and validation checks).
+- CHANGED: `CITATION.cff` lists the authors (Sepideh Nezhadi, Kaushal Rege, Jordan R. Yaron) and the release date.
 
 Figure export at print size
 - NEW: Export size > Print size (Figure settings, and in the preview window). The figure is laid out again at its size on the page, in millimetres, with the type in points (6 to 12 pt), instead of exporting the screen layout, whose type is sized for the screen and becomes small when the figure is placed in a column. Markers, line widths, error-bar caps and margins follow the type size. "Panel fitted to the data" sets the width from the number of bars, boxes or violins; single-column (85 mm), 1.5-column (114 mm), double-column (174 mm) and custom sizes are available. The preview states the size in millimetres and is redrawn when the size is changed.

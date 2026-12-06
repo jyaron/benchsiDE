@@ -6,14 +6,19 @@ Each dataset is filtered, normalized and tested within itself. Raw or normalized
 
 ## Adding datasets
 
-Any number of datasets can be added to the session, within memory. Each dataset uses about 8 bytes per gene per sample (roughly 30 MB for 20,000 genes × 170 samples). The slot list shows the total, warns above 1.5 GB, and refuses a dataset that would take the total above 3 GB. Each has its own optional design file and species setting.
+Any number of datasets can be added to the session, within memory. Each dataset uses about 8 bytes per gene per sample (roughly 30 MB for 20,000 genes × 170 samples). The slot list shows the total, warns above 1.5 GB, and refuses a dataset that would take the total above 3 GB. Each has its own optional design file and species setting (same as the session, human, mouse, rat or pig). A sequencing-service delivery can be added by selecting the matrix and a sample table together. A dataset added without a design file can have its groups read from the parts of its sample names (**Edit groups → Sample-name syntax**).
+
+A dataset that shares samples with the session or with another dataset (the same file loaded twice, in full or in part) is marked with a red notice. It is left out of the meta-analysis by default and out of the pooled signature replication and the across-dataset family and hub analyses, because it would be counted as independent evidence.
+
+The arrows next to **Remove** move a dataset up or down; plots, tables and exports follow that order.
 
 ## Gene matching
 
 | Situation | Matching |
 |---|---|
 | Same species | Case-normalized gene symbol |
-| Mouse and human | MGI strict one-to-one orthologs |
+| Different species (human, mouse, rat, pig) | Strict one-to-one orthologs: MGI for pairs among human, mouse and rat; Ensembl Compara for pairs with pig |
+| Gene names used as given (option) | A gene named in a matrix by a human symbol that is not a symbol of its species is paired with that human gene where the ortholog tables give no match; such matches are counted in the dataset's row and marked wherever used |
 | Custom ID map loaded | The map, applied before the rules above |
 
 Identifiers are decoded with each dataset's own species annotation. If matching yields few genes, the slot reports the identifier types detected on each side and the remedy.
@@ -34,7 +39,7 @@ Identifiers are decoded with each dataset's own species annotation. If matching 
 
 ## Gene Explorer in comparison datasets
 
-When comparison datasets are loaded, Gene Explorer shows the selected gene in each of them, one panel per dataset, using that dataset's groups, normalization and statistics (ANOVA, Welch tests with Holm adjustment, and the dataset's selected contrast). Genes are matched as in the table above. A symbol can be typed to show a gene that is not in the session.
+When comparison datasets are loaded, Gene Explorer shows the selected gene in each of them, one panel per dataset, using that dataset's groups, normalization and statistics (ANOVA, Welch tests with Holm adjustment, and the dataset's selected contrast). Genes are matched as in the table above. A symbol can be typed to show a gene that is not in the session. When the gene has no match in a dataset of another species, the panel gives the reason, shows the dataset's gene of the same name if there is one (marked as not a verified ortholog) and names the homology family that contains it.
 
 ## Dataset names
 
@@ -58,7 +63,7 @@ The gene universe is the session's genes matched in at least the chosen number o
 
 ## Signature transfer
 
-A module from dataset A (up- or down-regulated DE genes, or a Discovery module) is scored in each other dataset as a mean z-score. Discrimination is summarized as the Mann–Whitney AUC between that dataset's groups and calibrated against 200 seeded size-matched random signatures scored identically.
+See *Signature transfer and replication* below.
 
 ## Choice of model and test
 
@@ -124,7 +129,7 @@ After the meta-analysis has run, type gene symbols into **multi-gene forest** (o
 
 Choose a signature from the session (up-regulated, down-regulated, or both with signs; a hub neighbourhood; a Discovery module) and click **Score**. Each comparison dataset's samples are scored as the mean z-score of the signature's genes within that dataset, and its two selected groups are compared.
 
-- **Matching.** Same species: by symbol. Human–mouse: one-to-one orthologs, and, with **use homology families** ticked (default), genes without one through their homology family, scored once on the members present. The **Gene mapping** table shows how each gene was matched.
+- **Matching.** Same species: by symbol. Between species (human, mouse, rat, pig): one-to-one orthologs, and, with **use homology families** ticked (default), genes without one through their homology family, scored once on the members present. The **Gene mapping** table shows how each gene was matched.
 - **Per dataset.** AUC (descriptive), Hedges' g, a Welch t-test of the score between the groups, and an empirical p against 1,000 random signatures (same size and numbers of up- and down-regulated genes, drawn from the session's genes and transferred the same way). *Replicates* requires both p ≤ 0.05 in the expected direction; *partial replication* the same with AUC between 0.6 and 0.9 (or 0.1 and 0.4).
 - **Pooled.** Hedges' g is pooled over the independent comparison datasets with the meta-analysis model and test chosen in the meta-analysis card; the discovery dataset is shown for reference and not pooled. Pooled replication also requires both the parametric and the random-signature p ≤ 0.05.
 - **Why two tests.** On null data, the Welch test alone gave false replication calls when the contrast changes many genes, and the random-signature test alone gave false calls for co-regulated signatures when the groups do not differ. Together they stayed within the expected rate (validation/rc3).
@@ -132,4 +137,4 @@ Choose a signature from the session (up-regulated, down-regulated, or both with 
 
 ## Homology-family dot plot
 
-Type member symbols of either species into **family dot plot** (for example `SERPINB3, S100A7, LCE3`; a prefix such as `LCE3` matches every LCE3 member), or leave the box blank for the families significant in the same direction in the most datasets, then click **Draw**. Every loaded human or mouse dataset with a two-group contrast is shown, one coloured point per dataset; filled points are significant at the DE FDR, open points are not. Each family is scored within each dataset on that species' own members (mean z of the members found), so raw values are never merged; the FDR in this plot is corrected across all families scored in that dataset. The plot does not depend on the X/Y pair chosen for **Score families**. This is the view for gene families with no one-to-one ortholog, such as the S100A7, SERPINB3/4 and LCE3 families.
+Type member symbols of either species into **family dot plot** (for example `SERPINB3, S100A7, LCE3`; a prefix such as `LCE3` matches every LCE3 member), or leave the box blank for the families significant in the same direction in the most datasets, then click **Draw**. Every loaded human, mouse, rat or pig dataset with a two-group contrast is shown, one coloured point per dataset; filled points are significant at the DE FDR, open points are not. Each family is scored within each dataset on that species' own members (mean z of the members found), so raw values are never merged; the FDR in this plot is corrected across all families scored in that dataset. The plot does not depend on the X/Y pair chosen for **Score families**. This is the view for gene families with no one-to-one ortholog, such as the S100A7, SERPINB3/4 and LCE3 families.

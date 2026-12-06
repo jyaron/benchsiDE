@@ -12,7 +12,7 @@
 
 ## Choosing k
 
-With **auto (silhouette)**, k from 2 to 10 is evaluated and the k with the highest mean silhouette width is chosen. The per-k silhouette scores are reported.
+With **auto (silhouette)**, k from 2 to 10 is evaluated and the k with the highest mean silhouette width is chosen. The per-k silhouette scores are reported. Any k from 2 to 12 can be set instead. The elbow plot under the patterns shows, for each k, the within-cluster sum of squares and the mean silhouette on the data in use.
 
 | Best mean silhouette | Interpretation |
 |---|---|
@@ -20,7 +20,7 @@ With **auto (silhouette)**, k from 2 to 10 is evaluated and the k with the highe
 | 0.3 to 0.5 | Moderate structure |
 | Below 0.3 | Profiles form a continuum; treat clusters as a descriptive partition |
 
-The silhouette criterion replaced an earlier elbow criterion, which selected four or five clusters regardless of the true structure in benchmarks with known cluster numbers.
+The automatic choice uses the silhouette and not the elbow, because an elbow criterion selected four or five clusters regardless of the true structure in benchmarks with known cluster numbers. The elbow plot is shown as an aid for choosing k by eye (Thorndike, 1953).
 
 ## Trajectory heatmap
 
@@ -32,4 +32,4 @@ Paste a list of genes into **Gene-set module score** to plot their mean z-score 
 
 ## Reference
 
-Rousseeuw PJ (1987) J Comput Appl Math 20:53.
+Rousseeuw PJ (1987) J Comput Appl Math 20:53. Thorndike RL (1953) Psychometrika 18:267.
