@@ -60,3 +60,36 @@ test("session groups can be reordered by dragging", async ({ page }) => {
   await page.locator(`#samplebar .grp[data-g="${last}"] .gmove[data-d="1"]`).click();
   expect(await page.evaluate(() => GROUPS[1])).toBe(last);
 });
+
+// A print-size export lays the figure out again at a fixed size. Plotly could not solve the margins of the signature
+// replication plot there (legend anchored to the container, axis with automatic margins), so the Save figure window
+// reported "Something went wrong with axis scaling" at every print size.
+test("signature replication plot exports at print sizes", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto(PAGE);
+  const out = await page.evaluate(async () => {
+    switchTab("compare");
+    const mk = (lab, nB, nA, g, se) => ({ d: { label: lab, species: "human" }, nB, nA, g, v: se * se, verdict: "replicates", pEmp: 0.001 });
+    SIGRES = { disc: { label: "Nezhadi et al. (this session)", species: "mouse", n2: 4, n1: 4, g: 16.2, v: 16.8 },
+      rows: [mk("GSE54456", 90, 81, 5.75, 0.35), mk("GSE121212", 47, 54, 2.3, 0.26), mk("GSE186063", 26, 28, 2.65, 0.37), mk("GSE83645", 20, 5, 3.4, 0.7)],
+      pooled: { mu: 3.5, ciLo: 1.0, ciHi: 6.0, k: 4, pEmp: 0.01 } };
+    const g = el("p_sigforest");
+    for (let n = g; n && n !== document.body; n = n.parentElement) if (getComputedStyle(n).display === "none") n.style.display = "block";
+    drawSigForest();
+    const res = [];
+    for (const [size, pt] of [["mm85", 12], ["mm85", 8], ["mm114", 8], ["mm174", 12], ["fit", 8]]) {
+      el("expsize").value = size; EXPCFG.pt = pt;
+      try {
+        const P = printSpec(g), svg = decodeURIComponent((await Plotly.toImage(P.figure, { format: "svg", width: P.W, height: P.H })).split(",")[1]);
+        const M = P.figure.layout.margin;
+        res.push({ size, pt, ok: /<svg/.test(svg), plot: P.W - M.l - M.r, W: P.W });
+      } catch (e) { res.push({ size, pt, err: String(e) }); }
+    }
+    return res;
+  });
+  for (const r of out) {
+    expect(r.err, `${r.size} at ${r.pt} pt`).toBeUndefined();
+    expect(r.ok).toBe(true);
+    expect(r.plot, `${r.size} at ${r.pt} pt: plot area`).toBeGreaterThan(r.W * 0.3);
+  }
+});
