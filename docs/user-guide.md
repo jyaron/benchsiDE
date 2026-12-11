@@ -288,14 +288,17 @@ After **Analyze →**, gene plots use a true numeric time axis, group means are 
 
 ### Step 3. Find genes that change at any time point (Group Patterns tab)
 
-Click **Compute** under **Genome-wide moderated F (any group differs)**. This single test uses all samples and is the appropriate first test in a multi-group design.
+Click **Compute** under **Genome-wide moderated F (any group differs)**. This single test uses all samples and is the appropriate first test in a multi-group design. (Opening **Patterns across groups** runs it for you.)
 
 ### Step 4. Group genes by temporal profile
 
-1. Choose the number of genes (**500**, **1000** or **2000** most variable).
-2. Leave the number of patterns at **auto (silhouette)**, or choose k from 2 to 12. The note reports the silhouette score for each k; a best score below about 0.3 means the profiles form a continuum rather than distinct clusters. The elbow plot below the patterns shows, for k = 1 to 12, the within-cluster sum of squares (it always falls as k grows; look for the k after which it falls little) and the mean silhouette (higher is better separated). The same choice and plot are available in the Heatmap tab when rows are ordered by k-means. If one cluster has only a few genes, the mean silhouette can be high because those genes lie far from all others; the note then says so, and a larger k is usually more informative. Under the heatmap, **Cluster enrichment** tests each cluster against all filtered genes (which gene sets the cluster is enriched for); the menu switches to testing against the clustered genes only (which sets distinguish the clusters from one another).
-3. Click a pattern line to list its genes; **Export cluster genes (CSV)** saves the assignment.
-4. The **Trajectory heatmap** shows every selected gene over time.
+**Patterns across groups** clusters the genes that change by the shape of their profile over time.
+
+1. **Genes.** By default the genes that differ most between groups are clustered (moderated F, FDR ≤ 0.05; the 500, 1,000 or 2,000 with the largest F). **Most variable genes** is the alternative; it also lets in genes that are only noisy.
+2. **Number of patterns.** Six by default; choose any k from 2 to 12. **auto (silhouette)** takes the k with the largest mean silhouette. On a time course that is often 2 (up against down after the first time point); the note says so, and a larger k splits the two by when genes change. Open **How the number of patterns was chosen** to see the within-cluster sum of squares (it always falls as k grows; look for the k after which it falls little) and the mean silhouette (higher is better separated; below about 0.3 the profiles form a continuum) for every k.
+3. **Read the panels.** Each panel is one pattern: the line is its centre, the band the middle half of its genes, and the title its size and a description such as "up at Day 2, back by Day 14". Patterns are numbered by when they peak.
+4. **Read the heatmap.** Every clustered gene is a row, grouped by pattern, with one column per time point. Switch **heatmap shows** to **change from the first group (log₂)** to see how large the changes are, not only their shape.
+5. **Work with the genes.** Click a panel (or choose a pattern in the list) to show its genes with the time points at which each is highest and lowest, its range and its FDR. Click a column heading to sort and a row to open the gene. **Enrichment of this pattern** tests the pattern's genes for over-represented gene sets against all the clustered genes; **Export genes (CSV)** saves every gene with its pattern.
 
 ### Step 5. Contrast individual time points
 

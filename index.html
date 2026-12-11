@@ -96,6 +96,7 @@ The MGI, RGD, HGNC, NCBI Gene and Ensembl data are provided as is, without warra
   .chip b { cursor:pointer; margin-left:5px; color:#6366f1; }
   button.act, label.act { padding:7px 14px; border:1px solid var(--border); border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; font-size:13px; }
   button.act.ghost, label.act.ghost { background:#fff; color:var(--txt); }
+  button.act:disabled { opacity:0.45; cursor:not-allowed; }
   textarea { padding:8px; border:1px solid var(--border); border-radius:8px; font-family:inherit; font-size:13px; }
   .controls { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-bottom:10px; font-size:13px; }
   .toggle { display:flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
@@ -671,8 +672,29 @@ The MGI, RGD, HGNC, NCBI Gene and Ensembl data are provided as is, without warra
   </div>
 
   <div id="pane-patterns" class="tabpane">
-    <div class="card"><h3>Trajectory heatmap <span class="footer-note">(numeric designs)</span></h3>
-      <div id="p_trajheat"></div></div>
+    <div class="card">
+      <h3>Patterns across groups</h3>
+      <div class="controls">
+        Cluster the <select id="patN"><option>500</option><option selected>1000</option><option>2000</option></select>
+        <select id="patSel"><option value="f" selected>genes that differ most between groups (moderated F)</option><option value="var">most variable genes</option></select>
+        into <select id="patK"><option value="auto">auto (silhouette)</option><option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select>
+        patterns &nbsp; heatmap shows <select id="patHV"><option value="z" selected>z-score of each gene</option><option value="lfc">change from the first group (log&#8322;)</option></select>
+      </div>
+      <div id="patinfo" class="footer-note" style="margin:4px 0 6px"></div>
+      <div class="grid2">
+        <div><div id="p_pat" style="height:420px"></div></div>
+        <div><div id="p_trajheat" style="height:420px"></div></div>
+      </div>
+      <details id="patkdet" style="margin:6px 0"><summary class="footer-note" style="cursor:pointer">How the number of patterns was chosen</summary>
+        <div id="p_patelbow" style="height:260px;display:none;margin-top:6px"></div></details>
+      <div class="controls" style="margin-top:8px">
+        <b id="patlisthdr">Genes</b> &nbsp; pattern <select id="patPick"><option value="all">all</option></select>
+        <label style="white-space:nowrap"><input type="checkbox" id="patPC"> protein-coding only</label>
+        <button class="act" id="patenr" disabled>Enrichment of this pattern</button>
+        <button class="act ghost" id="patexport">Export genes (CSV)</button>
+      </div>
+      <div id="patlist" style="max-height:420px;overflow-y:auto"></div>
+    </div>
     <div class="card">
       <h3>Genome-wide moderated F (any group differs)</h3>
       <div class="controls">
@@ -682,21 +704,6 @@ The MGI, RGD, HGNC, NCBI Gene and Ensembl data are provided as is, without warra
       </div>
       <div id="modfinfo" class="footer-note" style="margin:6px 0"></div>
       <div id="modftable"></div>
-    </div>
-    <div class="card">
-      <div class="controls">
-        Cluster top <select id="patN"><option>500</option><option selected>1000</option><option>2000</option></select>
-        variable genes into <select id="patK" title="Number of k-means patterns; auto chooses the k with the largest mean silhouette (k = 2 to 10). The elbow plot below helps to choose."><option value="auto">auto (silhouette)</option><option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select>
-        patterns <span class="footer-note">(k-means on per-group mean z-profiles)</span>
-      </div>
-      <div class="grid2">
-        <div><div id="p_pat" style="height:400px"></div><div id="p_patelbow" style="height:240px;display:none;margin-top:6px"></div></div>
-        <div>
-          <h3 style="font-size:13px" id="patlisthdr">Click a pattern line to list its genes</h3>
-          <div id="patlist" style="max-height:380px;overflow-y:auto"></div>
-          <button class="act ghost" id="patexport" style="display:none;margin-top:8px">Export cluster genes (CSV)</button>
-        </div>
-      </div>
     </div>
     <div class="card">
       <h3>Gene-set module score</h3>
@@ -1228,7 +1235,7 @@ const liveGroups=gi=>{ const m=gi||groupsIdx(); return GROUPS.filter(g=>(m[g]||[
 // x positions for the current draw: a categorical axis closes the slot an emptied group leaves;
 // a numeric axis keeps each group's own value, where a missing level is a real gap on the scale
 const liveX=gs=>{ const m={}; (gs||liveGroups()).forEach((g,i)=>m[g]=NUMERIC?Number(g):i); return m; };
-const AXX=gs=>{ const L=gs||liveGroups(), X=liveX(L); return {title:NUMERIC?FACTOR:"", tickvals:L.map(g=>X[g]), ticktext:L.map(String)}; };  // categorical tick labels are self-naming; a title only repeats them and crowds the margin
+const AXX=gs=>{ const L=gs||liveGroups(), X=liveX(L); return {title:NUMERIC?FACTOR:"", tickvals:L.map(g=>X[g]), ticktext:L.map(g=>NUMERIC&&isFinite(Number(g))? String(Number(g)) : String(g))}; };  // a time or dose reads as a number ("2", not "02"); categorical tick labels are self-naming; a title only repeats them and crowds the margin
 /* global figure font scaling: every render path (live plots, SVG download, summary
    and panel exports) goes through Plotly.react, so one wrapper scales them all.
    Trace/layout objects are rebuilt on every draw, so in-place scaling is safe. */
@@ -1579,6 +1586,36 @@ function layoutGuard(div, traces, L){
     if(Object.keys(X).length) L.xaxis=Object.assign({}, xa, X);
   }
 }
+/* Labels drawn beside points (sample names on the PCA plot) are not counted when Plotly sets the range of an axis, so
+   the label of a point near the edge of the plot was cut off there. For a figure that asks for it (meta.labelFit) the
+   ranges are set here, at the width and height the figure is drawn at, with room for every label inside the plot. */
+function labelFitGuard(div, traces, L){
+  if(!L||!L.meta||!L.meta.labelFit||!L.margin) return;
+  const tr=(Array.isArray(traces)? traces : []).filter(t=>t&&t.visible!==false&&t.visible!=="legendonly"&&(!t.type||t.type==="scatter"||t.type==="scattergl")&&(!t.xaxis||t.xaxis==="x")&&(!t.yaxis||t.yaxis==="y")&&Array.isArray(t.x)&&Array.isArray(t.y));
+  // in a print-size layout the traces are still at their screen sizes: their type and markers are scaled as the export scales them
+  const sc=GUARDK!==null? GUARDK : 1, pts=[], base=(L.font&&L.font.size)||12; let xlo=Infinity, xhi=-Infinity, ylo=Infinity, yhi=-Infinity, ms0=6*sc;
+  tr.forEach(t=>{ const ms=((t.marker&&typeof t.marker.size==="number")? t.marker.size : 6)*sc, lab=/text/.test(t.mode||"")&&Array.isArray(t.text), ts=(t.textfont&&t.textfont.size)? t.textfont.size*sc : base;
+    const tp=typeof t.textposition==="string"? t.textposition : "middle center", m=/^(top|middle|bottom) (left|center|right)$/.exec(tp)||[0,"middle","center"];
+    if(/markers/.test(t.mode||"markers")) ms0=Math.max(ms0, ms);
+    for(let i=0;i<t.x.length;i++){ const x=+t.x[i], y=+t.y[i]; if(!isFinite(x)||!isFinite(y)||typeof t.x[i]==="string"||typeof t.y[i]==="string") continue;
+      xlo=Math.min(xlo, x); xhi=Math.max(xhi, x); ylo=Math.min(ylo, y); yhi=Math.max(yhi, y);
+      if(!lab||t.text[i]===undefined||t.text[i]===null||t.text[i]==="") continue;
+      const w=Math.max(...String(t.text[i]).split("<br>").map(p=>textW(p, ts)))+4, h=ts*1.25*String(t.text[i]).split("<br>").length, g=ms/2+3;
+      // room the label needs on each side of its point, in pixels
+      pts.push({x, y, l: m[2]==="center"? w/2 : m[2]==="left"? w+g : 0, r: m[2]==="center"? w/2 : m[2]==="right"? w+g : 0,
+        u: m[1]==="top"? h+g : m[1]==="middle"? h/2 : 0, d: m[1]==="bottom"? h+g : m[1]==="middle"? h/2 : 0}); } });
+  if(!pts.length||!(xhi>xlo)||!(yhi>ylo)) return;
+  const M=L.margin, pw=((div&&div.clientWidth)||620)-M.l-M.r, ph=(L.height||(div&&div.clientHeight)||450)-M.t-M.b, pad=ms0/2+10;   // markers, and the curve of a hull drawn through its corners
+  const fit=(lo, hi, len, need0, need1, v)=>{   // range of an axis of length len (px) with room need0 below and need1 above each point
+    let p0=pad, p1=pad, k=0;
+    for(let it=0;it<8;it++){ k=(len-p0-p1)/(hi-lo); if(!(k>0)) return null;
+      p0=Math.max(pad, ...pts.map(p=>p[need0]-(p[v]-lo)*k)); p1=Math.max(pad, ...pts.map(p=>p[need1]-(hi-p[v])*k)); }
+    k=(len-p0-p1)/(hi-lo); return k>0&&len-p0-p1>=0.3*len? [lo-p0/k, hi+p1/k] : null; };
+  const set=(key, r)=>{ const A=L[key]||{};
+    if(!r||A.type==="log"||A.type==="category"||A.autorange==="reversed"||(Array.isArray(A.range)&&A.range.length===2)) return;   // a view set by the user is kept
+    L[key]=Object.assign({}, A, {range:r, autorange:false}); L.meta=Object.assign({}, L.meta, {fit:Object.assign({}, L.meta.fit, {[key]:r.slice()})}); };
+  set("xaxis", fit(xlo, xhi, pw, "l", "r", "x")); set("yaxis", fit(ylo, yhi, ph, "d", "u", "y"));
+}
 function plotAreaGuard(div, L){
   // margins may have grown: never let them crush the plot area. Grow the figure (and its
   // container, so content below is pushed down rather than overlapped) instead.
@@ -1866,7 +1903,7 @@ function printSpec(gd){
     if(lay.title&&typeof lay.title==="object"&&lay.title.font&&lay.title.font.size>fpx*1.15) lay.title.font.size=fpx*1.15;
     // the space above the plot holds the title only (unless a legend is drawn there)
     const nLeg=(R? R.traces : (gd.data||[])).filter(t=>t&&t.name&&t.showlegend!==false&&t.visible!==false).length;
-    if((lay.showlegend===false||nLeg<2)&&!(lay.annotations||[]).some(a=>a&&a.yref==="paper"&&a.y>=1)){
+    if((lay.showlegend===false||nLeg<2)&&!(lay.annotations||[]).some(a=>a&&(a.yref==="paper"||/^y\d* domain$/.test(String(a.yref||"")))&&a.y>=1)){
       const tt=lay.title&&(typeof lay.title==="string"? lay.title : lay.title.text), tf=(lay.title&&lay.title.font&&lay.title.font.size)||fpx*1.15;
       lay.margin.t=Math.min(lay.margin.t, tt? tf*2.1 : fpx*0.9); }
     lay.margin=Object.assign({l:80*k, r:80*k, t:100*k, b:80*k}, lay.margin||{});
@@ -1876,8 +1913,10 @@ function printSpec(gd){
       const ts=(lay.title.font&&lay.title.font.size)||fpx*1.15;
       if(textW(String(lay.title.text).replace(/<[^>]+>/g,""), ts)>W){ lay.title=Object.assign({}, lay.title, {text:wrapLabel(lay.title.text, ts, W-12*k)}); wrappedTitle=true; } }
     // the view the user set by zooming or panning is kept
-    for(const a of Object.keys(gd.layout||{})){ const A=gd.layout[a]; if(/^[xy]axis\d*$/.test(a)&&A&&A.autorange===false&&Array.isArray(A.range)&&lay[a]){ lay[a].range=A.range.slice(); lay[a].autorange=false; } }
-    if(R){ GUARDK=k; try{ layoutGuard({clientWidth:W, clientHeight:H, id:gd.id, style:{}}, R.traces, lay); }catch(e){} finally{ GUARDK=null; } }
+    const fitR=(gd.layout&&gd.layout.meta&&gd.layout.meta.fit)||{}, sameR=(p, q)=>Array.isArray(p)&&Array.isArray(q)&&Math.abs(p[0]-q[0])<=1e-9*(Math.abs(q[0])+1)&&Math.abs(p[1]-q[1])<=1e-9*(Math.abs(q[1])+1);
+    for(const a of Object.keys(gd.layout||{})){ const A=gd.layout[a]; if(/^[xy]axis\d*$/.test(a)&&A&&A.autorange===false&&Array.isArray(A.range)&&lay[a]&&!sameR(A.range, fitR[a])){ lay[a].range=A.range.slice(); lay[a].autorange=false; } }
+    if(lay.meta&&lay.meta.fit) lay.meta=Object.assign({}, lay.meta, {fit:undefined});
+    if(R){ GUARDK=k; try{ layoutGuard({clientWidth:W, clientHeight:H, id:gd.id, style:{}}, R.traces, lay); labelFitGuard({clientWidth:W, clientHeight:H}, R.traces, lay); }catch(e){} finally{ GUARDK=null; } }
     // Plotly anchors the last line of a title pinned to the top of the container, so the lines above it need the room
     if(wrappedTitle&&lay.title.yref==="container"&&lay.title.yanchor==="top"){ const ts=(lay.title.font&&lay.title.font.size)||fpx*1.15;
       lay.title=Object.assign({}, lay.title, {pad:Object.assign({}, lay.title.pad, {t:((lay.title.pad&&lay.title.pad.t)||0)+(lay.title.text.split("<br>").length-1)*ts*1.3})}); }
@@ -2047,8 +2086,9 @@ function flipPath(p){
 }
 function flipShape(s){
   if(!s||typeof s!=="object") return s;
-  // a reference that is not given is the first axis
-  if(s.xref==="paper"&&s.yref==="paper") return s;
+  // a reference that is not given is the first axis; a frame drawn on the figure or on a panel stays where it is
+  const fixed=r=>r==="paper"||/ domain$/.test(String(r||""));
+  if(fixed(s.xref)&&fixed(s.yref)) return s;
   const r=Object.assign({}, s);
   for(const [a,b] of [["x0","y0"],["x1","y1"],["xanchor","yanchor"],["xsizemode","ysizemode"]]) flipSwap(r, a, b);
   r.xref=flipRef(s.yref===undefined? "y" : s.yref); r.yref=flipRef(s.xref===undefined? "x" : s.xref);
@@ -2057,7 +2097,9 @@ function flipShape(s){
 }
 function flipAnno(a){
   if(!a||typeof a!=="object") return a;
-  if(a.xref==="paper"&&a.yref==="paper") return a;   // a note placed on the figure, not on the data, stays where it is
+  // a note placed on the figure or on a panel, not on the data, stays where it is (a panel keeps its place and its axes)
+  const fixed=r=>r==="paper"||/ domain$/.test(String(r||""));
+  if(fixed(a.xref)&&fixed(a.yref)) return a;
   const r=Object.assign({}, a);
   flipSwap(r, "x", "y"); flipSwap(r, "xshift", "yshift");
   r.xref=flipRef(a.yref===undefined? "y" : a.yref); r.yref=flipRef(a.xref===undefined? "x" : a.xref);
@@ -2093,7 +2135,9 @@ function flipAxis(A, discrete){
 function flipDiscreteAxes(traces, L){
   const D=new Set(), isStr=a=>{ if(!Array.isArray(a)) return false; for(let i=0;i<a.length&&i<60;i++){ const v=Array.isArray(a[i])? a[i][0] : a[i]; if(typeof v==="string"&&isNaN(+v)) return true; } return false; };
   for(const k of Object.keys(L||{})){ const m=/^([xy])axis(\d*)$/.exec(k), A=L[k]; if(!m||!A) continue;
-    if((Array.isArray(A.ticktext)&&A.ticktext.length)||A.type==="category"||A.type==="multicategory") D.add(m[1]+m[2]); }
+    // an axis drawn downwards (rows of a heatmap numbered from the top) is a list as well
+    const down=A.autorange==="reversed"||(Array.isArray(A.range)&&A.range.length===2&&m[1]==="y"&&+A.range[0]>+A.range[1]);
+    if((Array.isArray(A.ticktext)&&A.ticktext.length)||A.type==="category"||A.type==="multicategory"||down) D.add(m[1]+m[2]); }
   (traces||[]).forEach(t=>{ if(!t||FLIP_NOAX.test(t.type||"")) return;
     const xi=t.xaxis||"x", yi=t.yaxis||"y", ty=t.type||"scatter";
     if(isStr(t.x)||(t.x===undefined&&typeof t.x0==="string")) D.add(xi);
@@ -2151,6 +2195,19 @@ function toggleFlip(gd){
 const FLIP_BTN={name:"Swap axes (draw the figure sideways)", icon:{width:1000, height:1000,
   path:"M120 880V330h70v480h480v70z M300 300l150-150v100h300v300h100l-150 150-150-150h100V350H450v100z"}, click:gd=>toggleFlip(gd)};
 const IMG_BTN={name:"Save image (preview, SVG or PNG)", icon:(Plotly.Icons&&Plotly.Icons.camera)||{width:1000,height:1000,path:"M150 300h200l60-100h180l60 100h200v500H150z M500 380a150 150 0 1 0 0.1 0z"}, click:gd=>figPreviewPlot(gd)};
+/* SVG exports: Plotly closes a filled, closed outline twice (path data ending "ZZ": the hulls around the groups of the
+   PCA and MDS plots, any trace with fill "toself"). Browsers and Illustrator accept the repeated command; PowerPoint
+   stops drawing the file at the first one, so the figure arrived there as grid lines only. Every SVG the application
+   exports has the repeat removed (the drawing is unchanged). */
+function svgTidy(svg){ return String(svg).replace(/(\sd=")([^"]*)"/g, (m, p, d)=>p+d.replace(/([Zz])(?:\s*[Zz])+/g, "$1")+'"'); }
+function svgTidyUrl(url){
+  try{ if(typeof url!=="string"||!/^data:image\/svg\+xml/i.test(url)) return url;
+    const i=url.indexOf(","), b64=/;base64/i.test(url.slice(0, i));
+    const svg= b64? decodeURIComponent(escape(atob(url.slice(i+1)))) : decodeURIComponent(url.slice(i+1));
+    return "data:image/svg+xml,"+encodeURIComponent(svgTidy(svg)); }catch(e){ return url; }
+}
+const _pltoImage=Plotly.toImage.bind(Plotly);
+Plotly.toImage=function(gd, opts){ const p=_pltoImage(gd, opts); return (opts&&opts.format==="svg"&&p&&p.then)? p.then(svgTidyUrl) : p; };
 const _plreact=Plotly.react.bind(Plotly);
 // WebGL scatter plots (large point clouds) need WebGL. Without it (WebGL disabled, some virtual machines and
 // remote desktops) Plotly replaces the plot with a notice that can cover nearby controls; draw SVG scatter instead.
@@ -2169,7 +2226,7 @@ function reguardPlots(force){
     const w=d.clientWidth||0;
     if(!w||(!force&&Math.abs(w-r.w)<3)) continue;
     let lay=plClone(r.layout0); if(FONTSCALE!==1) fontWalk(lay);
-    try{ layoutGuard(d, r.traces, lay); plotAreaGuard(d, lay);
+    try{ layoutGuard(d, r.traces, lay); plotAreaGuard(d, lay); labelFitGuard(d, r.traces, lay);
       if(lay.meta&&lay.meta.brackets) bracketGuard(lay, r.traces, (lay.height||d.clientHeight||450)-(lay.margin.t||0)-(lay.margin.b||0), false, w-(lay.margin.l||0)-(lay.margin.r||0)); }catch(e){}
     let tr=r.traces; if(TH_ON){ tr=thWalk(tr,""); lay=thWalk(lay,""); }
     r.w=w;
@@ -2219,7 +2276,7 @@ Plotly.react=function(div,traces,layout,cfg){
   attachFull();
   const layout0= (!noG&&d0&&d0.id&&d0.id!=="p_panel_tmp"&&layout)? plClone(layout) : null;
   if(FONTSCALE!==1){ fontWalk(traces); fontWalk(layout); }
-  try{ if(!noG){ layoutGuard(d0, traces, layout); plotAreaGuard(d0, layout);
+  try{ if(!noG){ layoutGuard(d0, traces, layout); plotAreaGuard(d0, layout); labelFitGuard(d0, traces, layout);
     if(layout&&layout.meta&&layout.meta.brackets){ const M=layout.margin||{}; bracketGuard(layout, traces, (layout.height||(d0&&d0.clientHeight)||450)-(M.t||0)-(M.b||0), false, ((d0&&d0.clientWidth)||620)-(M.l||0)-(M.r||0)); } } }catch(e){}
   attachFull();
   // a figure that only shows a message (no traces) has nothing to export: no mode bar
@@ -4174,7 +4231,7 @@ function drawPCA(){
   const traces=GROUPS.map(g=>{ const ii=idx.map((j,q)=>({j,q})).filter(o=>S[o.j].group===g);
     return {x:ii.map(o=>pc1[o.q]),y:ii.map(o=>pc2[o.q]),text:ii.map(o=>S[o.j].id),mode:"markers+text",textposition:"top center",
       textfont:{size:9},type:"scatter",name:String(g),marker:{size:11,color:GCOL[g],line:{width:1,color:"#fff"}}};});
-  Plotly.react("p_pca",hulls.concat(traces),{margin:{t:38,b:45,l:55,r:10},font:{size:11},
+  Plotly.react("p_pca",hulls.concat(traces),{margin:{t:38,b:45,l:55,r:10},font:{size:11},meta:{labelFit:true},
     xaxis:{title:`PC1 (${(100*vals[0]/tot).toFixed(1)}%)`},yaxis:{title:`PC2 (${(100*vals[1]/tot).toFixed(1)}%)`},legend:{orientation:"h",y:1.02,yanchor:"bottom",x:1,xanchor:"right"}},PL);
 }
 function convexHull(pts){ // Andrew's monotone chain
@@ -5774,7 +5831,23 @@ function drawCoScatter(){
 }
 
 /* ================= patterns ================= */
-["patN","patK"].forEach(id=>el(id).addEventListener("change",drawPatterns));
+["patN","patK","patSel"].forEach(id=>el(id).addEventListener("change",drawPatterns));
+el("patHV").addEventListener("change",()=>{ if(patState) drawTrajHeat(); });
+el("patPick").addEventListener("change",()=>{ const v=el("patPick").value; showPatCluster(v==="all"? -1 : +v); });
+el("patPC").addEventListener("change",()=>{ if(patState) drawPatTable(); });
+el("patkdet").addEventListener("toggle",()=>{ if(el("patkdet").open&&patState&&patState.elbow) drawElbow.apply(null, patState.elbow); });
+el("patenr").addEventListener("click",()=>{
+  if(!patState||patState.sel<0) return; const ci=patState.sel;
+  switchTab("enrich");
+  enrMethod="ora"; document.querySelectorAll("#enrmethod button").forEach(x=>x.classList.toggle("on",x.dataset.e==="ora")); setEnrMethodUI();
+  el("enrsrcwrap").style.display="inline"; refreshEnrSrc(); el("enrsrc").value="pat"+ci; el("enrpaste").style.display="none";
+  if(!GMT){ el("enrinfo").innerHTML='<span class="warnchip">Choose a gene-set library (step 1), then click Run enrichment.</span>'; return; }
+  runEnrichment();
+});
+el("patexport").addEventListener("click",()=>{ if(!patState) return;
+  const P=patState, hasF=P.rows.some(r=>isFinite(r.q));
+  downloadCSV("gene,gene_id,pattern,pattern_description,highest_in,lowest_in,range_log2"+(hasF? ",F,FDR" : "")+",biotype\n"+P.rows.map(r=>
+    [GENES[r.g].replace(/,/g,";"), IDS[r.g], "P"+(r.ci+1), P.desc[r.ci], P.labs[r.hi], P.labs[r.lo], r.range.toFixed(4)].concat(hasF? [isFinite(r.F)? r.F.toFixed(4) : "", isFinite(r.q)? r.q.toExponential(4) : ""] : []).concat([BIOTYPES[BT[r.g]]]).map(csvq).join(",")).join("\n"), "pattern_genes.csv"); });
 function wcssOf(profiles,km){ let s=0; km.asg.forEach((c,i)=>{ s+=sqd(profiles[i],km.cents[c]); }); return s; }
 // within-cluster sum of squares (k = 1..kmax) and mean silhouette (k = 2..kmax) for an elbow plot; the k-means
 // solutions are the same deterministic ones used to draw the clusters
@@ -5829,8 +5902,8 @@ function drawElbow(divId, cur, chosen, how, unit){
     yaxis:{title:"within-cluster SS", range:[0, ymax], zeroline:true},
     yaxis2:{title:"mean silhouette", overlaying:"y", side:"right", range:[Math.min(0, ...sk.map(k=>cur.sil[k]))-0.02, 1], showgrid:false, zeroline:true},
     shapes:[{type:"line", x0:chosen, x1:chosen, xref:"x", y0:0, y1:1, yref:"paper", line:{color:"#2563eb", width:1.5, dash:"dash"}}],
-    annotations:[{x:chosen, xref:"x", y:1, yref:"paper", yanchor:"bottom", text:`k = ${chosen}`, showarrow:false, font:{size:10, color:"#2563eb"}}],
-    legend:{orientation:"h", y:-0.28, x:0}}, PL);
+    annotations:[{x:chosen, xref:"x", y:1, yref:"paper", yanchor:"top", xanchor:"left", xshift:4, text:`k = ${chosen}`, showarrow:false, font:{size:10, color:"#2563eb"}}],
+    legend:{orientation:"h", y:1.02, yanchor:"bottom", x:1, xanchor:"right"}}, PL);
 }
 const KCURVE={};
 function kCurveCached(key, profiles, kmax){ if(KCURVE[key]&&KCURVE[key].k===kmax) return KCURVE[key].c; const c=kCurve(profiles, kmax); KCURVE[key]={k:kmax, c}; return c; }
@@ -5866,51 +5939,142 @@ function autoK(profiles){
   }
   return {k:bestK, s:bestS, sil};
 }
+/* ---- Patterns across groups ----
+   The genes that differ between groups are clustered by the shape of their profile over the groups (k-means on
+   per-group mean z-profiles). One panel per pattern shows its centre and the middle half of its genes; the heatmap
+   shows every gene, grouped by pattern; the table lists the genes with their statistics. */
+// Automatic k: the k from 2 to 10 with the largest mean silhouette (the rule validated against planted clusters; see
+// autoK). It is read from the curve already computed for the plot of k, which holds the same k-means solutions.
+function patAutoK(cur){
+  const ks=Object.keys(cur.sil).map(Number).filter(k=>k<=10).sort((a,b)=>a-b); if(!ks.length) return {k:2};
+  let best=ks[0]; ks.forEach(k=>{ if(cur.sil[k]>cur.sil[best]) best=k; });
+  return {k:best};
+}
+// a pattern in words, from its centre over the groups in order
+function patDescribe(c, labs, ordered){
+  const n=c.length, mx=Math.max(...c), mn=Math.min(...c), R=mx-mn, p=c.indexOf(mx), t=c.indexOf(mn), A=labs[0], Z=labs[n-1];
+  if(!(R>0.3)) return "little change";
+  if(!ordered) return `highest in ${labs[p]}, lowest in ${labs[t]}`;
+  if(p===0){ if(t===n-1) return `falls after ${A}, lowest at ${Z}`;
+    const rec=(c[n-1]-mn)/R; return rec>=0.6? `down after ${A}, back by ${Z}` : rec>=0.3? `down after ${A}, partly back by ${Z}` : `down after ${A}, lowest at ${labs[t]}`; }
+  if(t===0){ if(p===n-1) return `rises after ${A}, highest at ${Z}`;
+    const fall=(mx-c[n-1])/R; return fall>=0.6? `up at ${labs[p]}, back by ${Z}` : fall>=0.3? `up at ${labs[p]}, partly back by ${Z}` : `up after ${A}, highest at ${labs[p]}`; }
+  if(p===n-1) return `lowest at ${labs[t]}, highest at ${Z}`;
+  if(t===n-1) return `peaks at ${labs[p]}, lowest at ${Z}`;
+  return p<t? `peaks at ${labs[p]}, dips at ${labs[t]}` : `dips at ${labs[t]}, peaks at ${labs[p]}`;
+}
+function patClear(msg){
+  patState=null; PATELBOW="";
+  Plotly.react("p_pat",[],{annotations:[{text:msg,showarrow:false}]},PL);
+  el("p_trajheat").innerHTML=""; el("patinfo").textContent=""; el("patlist").innerHTML=""; el("patlisthdr").textContent="Genes";
+  el("patPick").innerHTML='<option value="all">all</option>'; el("patenr").disabled=true; drawElbow("p_patelbow", null);
+}
 function drawPatterns(){
   const N=Math.min(parseInt(el("patN").value,10)||1000, nG);
   const gi=groupsIdx(), gs=GROUPS.filter(d=>gi[d].length>0);
   const idx=[].concat(...gs.map(d=>gi[d])), n=idx.length;
-  if(gs.length<3||n<6){ Plotly.react("p_pat",[],{annotations:[{text:"Need ≥3 groups with included samples",showarrow:false}]},PL); drawElbow("p_patelbow", null); return; }
-  const varr=new Float64Array(nG);
-  for(let g=0;g<nG;g++){ let s1=0,s2=0; for(const j of idx){const v=L[g*nS+j];s1+=v;s2+=v*v;} const m=s1/n; varr[g]=s2/n-m*m; }
-  const top=Array.from(varr.keys()).sort((a,b)=>varr[b]-varr[a]).slice(0,N);
+  if(gs.length<3||n<6){ patClear("Need ≥3 groups with included samples"); return; }
+  // ---- which genes ----
+  let top=null, selNote="", how="var";
+  if(el("patSel").value==="f"){
+    if(!MODF||MODF._sig!==sampleSig()){ try{ computeModF(); if(MODF&&MODF._sig===sampleSig()) drawModF(); }catch(e){} }
+    if(MODF&&MODF._sig===sampleSig()){
+      const thr=parseFloat(el("modffdr").value)||0.05, sig=[]; for(let g=0;g<nG;g++) if(MODF.q[g]<=thr) sig.push(g);
+      if(sig.length>=20){ sig.sort((a,b)=>MODF.P[a]-MODF.P[b]||MODF.F[b]-MODF.F[a]); top=sig.slice(0,N); how="f";
+        selNote= sig.length>N? `the ${top.length.toLocaleString()} genes with the largest moderated F of the ${sig.length.toLocaleString()} that differ between groups (FDR ≤ ${thr})` : `the ${top.length.toLocaleString()} genes that differ between groups (moderated F, FDR ≤ ${thr})`; }
+      else { how="var"; selNote=`only ${sig.length} genes differ between groups at FDR ≤ ${thr}, so the most variable genes are clustered instead: `; }
+    } else selNote="the moderated F test needs at least two groups with replicates, so the most variable genes are clustered instead: ";
+  }
+  if(!top){
+    const varr=new Float64Array(nG);
+    for(let g=0;g<nG;g++){ let s1=0,s2=0; for(const j of idx){const v=L[g*nS+j];s1+=v;s2+=v*v;} const m=s1/n; varr[g]=s2/n-m*m; }
+    top=Array.from(varr.keys()).sort((a,b)=>varr[b]-varr[a]).slice(0,N);
+    selNote+=`the ${top.length.toLocaleString()} most variable genes`;
+  }
+  const Nn=top.length;
   const profiles=top.map(g=>{ const row=idx.map(j=>L[g*nS+j]); const m=mean(row), sd=Math.sqrt(variance(row,m))||1;
     return gs.map(d=>mean(gi[d].map(j=>(L[g*nS+j]-m)/sd))); });
-  let k, elbowNote="";
-  const kAuto=el("patK").value==="auto";
-  if(kAuto){
-    const eb=autoK(profiles); k=eb.k;
-    elbowNote=` · auto k = ${k} by mean silhouette (s = ${eb.s.toFixed(2)}${eb.s<0.3?": weak cluster structure; treat patterns as descriptive":""}${gs.length<4?`; with ${gs.length} groups the profiles lie near a circle and silhouette favours k = 2 regardless of the true number of patterns, so choose k manually`:""}; by k: ${Object.entries(eb.sil).map(([kk,v])=>kk+":"+v.toFixed(2)).join(", ")})`;
-  } else k=parseInt(el("patK").value,10)||6;
-  k=Math.max(2, Math.min(k, N-1));
-  const curK=kCurveCached("pat|"+sampleSig()+"|"+N+"|"+gs.join("\u0001"), profiles, Math.min(12, N-1));
-  if(!kAuto) elbowNote=` · k = ${k} chosen by the user (mean silhouette ${curK.sil[k]!==undefined? curK.sil[k].toFixed(2) : "–"}${curK.sil[k]!==undefined&&curK.sil[k]<0.3? ": weak cluster structure; treat patterns as descriptive" : ""})`;
-  drawElbow("p_patelbow", curK, k, kAuto? "auto (largest mean silhouette)" : "chosen", `${N} genes, ${gs.length} group means`);
-  PATELBOW=elbowNote;
+  // ---- how many patterns ----
+  const curK=kCurveCached("pat|"+how+"|"+sampleSig()+"|"+Nn+"|"+gs.join("\u0001")+"|"+top[0]+"|"+top[Nn-1], profiles, Math.min(12, Nn-1));
+  const kAuto=el("patK").value==="auto"; let k, kNote;
+  const silTxt=kk=>curK.sil[kk]!==undefined? curK.sil[kk].toFixed(2) : "–", weak=kk=>curK.sil[kk]!==undefined&&curK.sil[kk]<0.3? "; weak cluster structure: treat the patterns as descriptive" : "";
+  if(kAuto){ k=patAutoK(curK).k;
+    kNote=`k = ${k} has the largest mean silhouette (${silTxt(k)}${weak(k)}${gs.length<4? `; with ${gs.length} groups the profiles lie near a circle and the silhouette favours k = 2 whatever the number of patterns, so choose k yourself` : k===2? "; two patterns separate the genes that go up from those that go down: choose a larger k to split them by when they change" : ""})`;
+  } else { k=parseInt(el("patK").value,10)||6; kNote=`k = ${k} as set (mean silhouette ${silTxt(Math.max(2, Math.min(k, Nn-1)))}${weak(k)})`; }
+  k=Math.max(2, Math.min(k, Nn-1));
   const km=kmeans(profiles,k);
   const cnt=new Array(k).fill(0); km.asg.forEach(c=>cnt[c]++);
-  const order=Array.from({length:k},(_,c)=>c).sort((a,b)=>cnt[b]-cnt[a]);
-  patState={top,profiles,km,gs,order,cnt};
-  const GXD=liveX(gs);
-  const traces=order.map((c,ci)=>({x:gs.map(d=>GXD[d]),y:km.cents[c],mode:"lines+markers",type:"scatter",
-    name:`P${ci+1} (n=${cnt[c]})`,line:{color:PAL[ci%PAL.length],width:3},marker:{size:7}}));
-  Plotly.react("p_pat",traces,{margin:{t:36,b:42,l:55,r:10},font:{size:12},
-    xaxis:AXX(gs),yaxis:{title:"mean z-profile"},legend:{orientation:"h",y:1.02,yanchor:"bottom",x:1,xanchor:"right"}},PL);
-  onPlotClick(el("p_pat"), ev=>showPatCluster(ev.points[0].curveNumber));
-  el("patlisthdr").textContent="Click a pattern line to list its genes"+PATELBOW;
-  el("patlist").innerHTML=""; el("patexport").style.display="none";
+  // patterns in the order of their peak (then of their trough), so that P1 is the earliest
+  const pk=c=>km.cents[c].indexOf(Math.max(...km.cents[c])), tr=c=>km.cents[c].indexOf(Math.min(...km.cents[c]));
+  const order=Array.from({length:k},(_,c)=>c).filter(c=>cnt[c]>0).sort((a,b)=>pk(a)-pk(b)||tr(a)-tr(b)||cnt[b]-cnt[a]);
+  const ciOf=new Array(k).fill(-1); order.forEach((c,ci)=>{ ciOf[c]=ci; });
+  const labs=gs.map(g=>NUMERIC&&isFinite(Number(g))? `${FACTOR} ${Number(g)}` : String(g));
+  const desc=order.map(c=>patDescribe(km.cents[c], labs, NUMERIC));
+  // per gene: group means, where it is highest and lowest, its range and its F test
+  const fOK=!!(MODF&&MODF._sig===sampleSig());
+  const rows=top.map((g,i)=>{ const m=gs.map(d=>mean(gi[d].map(j=>L[g*nS+j]))), mx=Math.max(...m), mn=Math.min(...m);
+    return {i, g, ci:ciOf[km.asg[i]], hi:m.indexOf(mx), lo:m.indexOf(mn), range:mx-mn, F:fOK? MODF.F[g] : NaN, q:fOK? MODF.q[g] : NaN}; });
+  rows.sort((a,b)=>a.ci-b.ci||b.range-a.range);
+  // the middle half of each pattern's genes, per group
+  const band=order.map(c=>{ const mem=[]; km.asg.forEach((a,i)=>{ if(a===c) mem.push(profiles[i]); });
+    return gs.map((_,q)=>{ const v=mem.map(p=>p[q]).sort((x,y)=>x-y), at=f=>{ const h=(v.length-1)*f, l=Math.floor(h); return v[l]+(v[Math.min(v.length-1,l+1)]-v[l])*(h-l); }; return [at(0.25), at(0.75)]; }); });
+  const what=`K-means clustering (k = ${order.length}) of the per-group mean z-profiles of ${selNote.replace(/^.*instead: /,"")}`;
+  PATELBOW=" · "+kNote;
+  patState={top, profiles, km, gs, order, cnt, rows, band, desc, labs, how, sel:(patState&&patState.sel<order.length&&patState.keepSel)? patState.sel : -1, what, kNote,
+    elbow:["p_patelbow", curK, k, kAuto? "auto (largest mean silhouette)" : "chosen", `${Nn} genes, ${gs.length} group means`]};
+  el("patinfo").innerHTML=`Clustering ${esc(selNote)}, by the shape of each gene's profile over the ${gs.length} groups. Number of patterns: ${esc(kNote)}. Click a panel, or choose a pattern below, to list its genes.`;
+  const pick=el("patPick"); pick.innerHTML='<option value="all">all</option>'+order.map((c,ci)=>`<option value="${ci}">P${ci+1}: ${esc(desc[ci])} (${cnt[c]})</option>`).join(""); pick.value=patState.sel<0? "all" : String(patState.sel);
+  if(el("patkdet").open) drawElbow.apply(null, patState.elbow);
+  drawPatPanels(); drawTrajHeat(); drawPatTable();
+  try{ refreshEnrSrc(); }catch(e){}
+}
+const patCol=ci=>CLUSTPAL[ci%CLUSTPAL.length];
+function drawPatPanels(){
+  const P=patState; if(!P) return;
+  const k=P.order.length, cols= k<=3? k : k===4? 2 : k<=9? 3 : 4, nrow=Math.ceil(k/cols), GXD=liveX(P.gs), xs=P.gs.map(d=>GXD[d]);
+  let lo=Infinity, hi=-Infinity; P.band.forEach((b,ci)=>b.forEach(([a,c],q)=>{ lo=Math.min(lo, a, P.km.cents[P.order[ci]][q]); hi=Math.max(hi, c, P.km.cents[P.order[ci]][q]); }));
+  const pad=(hi-lo)*0.08||0.1, yr=[lo-pad, hi+pad], traces=[], annos=[], shapes=[];
+  const lay={margin:{t:44,b:40,l:44,r:8}, font:{size:10}, height:Math.max(420, nrow*178+84), showlegend:false, grid:{rows:nrow, columns:cols, pattern:"independent", xgap:0.08, ygap:nrow>1? 0.38 : 0.1}};
+  P.order.forEach((c,ci)=>{ const a=ci? String(ci+1) : "", col=patCol(ci), cen=P.km.cents[c], b=P.band[ci], last=Math.floor(ci/cols)===nrow-1||ci+cols>=k;
+    traces.push({x:xs.concat(xs.slice().reverse()), y:b.map(v=>v[1]).concat(b.map(v=>v[0]).reverse()), type:"scatter", mode:"lines", fill:"toself", fillcolor:hexA(col,0.2), line:{width:0}, hoverinfo:"skip", xaxis:"x"+a, yaxis:"y"+a, meta:{ci}, name:`P${ci+1} middle half`});
+    traces.push({x:xs, y:cen, type:"scatter", mode:"lines+markers", line:{color:col, width:2.5}, marker:{size:6, color:col}, xaxis:"x"+a, yaxis:"y"+a, meta:{ci}, name:`P${ci+1}`,
+      hovertemplate:`P${ci+1}: %{y:.2f}<extra>${P.cnt[c]} genes</extra>`});
+    const AX=AXX(P.gs);
+    lay["xaxis"+a]=Object.assign({}, AX, {title:last&&NUMERIC? {text:FACTOR, font:{size:10}} : "", tickfont:{size:9}, showgrid:false, zeroline:false});
+    lay["yaxis"+a]={range:yr.slice(), zeroline:true, zerolinecolor:"#94a3b8", tickfont:{size:9}, showticklabels:ci%cols===0, title:ci%cols===0&&Math.floor(ci/cols)===Math.floor((nrow-1)/2)? {text:"z-profile (centre, middle half of genes)", font:{size:10}} : ""};
+    annos.push({xref:`x${a} domain`, yref:`y${a} domain`, x:0, y:1, xanchor:"left", yanchor:"bottom", showarrow:false, align:"left", font:{size:10, color:"#0f172a"},
+      text:`<b style="color:${col}">P${ci+1}</b> · ${P.cnt[c].toLocaleString()} genes<br>${wrapLabel(P.desc[ci], 10, 190).split("<br>").slice(0,2).join(" ")}`});
+    if(P.sel===ci) shapes.push({type:"rect", xref:`x${a} domain`, yref:`y${a} domain`, x0:0, x1:1, y0:0, y1:1, line:{color:col, width:2}, fillcolor:hexA(col,0.05), layer:"below"});
+  });
+  lay.annotations=annos; lay.shapes=shapes;
+  Plotly.react("p_pat", traces, lay, PL);
+  onPlotClick(el("p_pat"), ev=>{ const p=ev.points&&ev.points[0], ci=p&&p.data&&p.data.meta? p.data.meta.ci : -1; if(ci>=0) showPatCluster(patState&&patState.sel===ci? -1 : ci); });
 }
 function showPatCluster(ci){
-  const {top,profiles,km,order,cnt}=patState; const c=order[ci];
-  const members=km.asg.map((a,i)=>a===c?i:-1).filter(i=>i>=0)
-    .sort((a,b)=>sqd(profiles[a],km.cents[c])-sqd(profiles[b],km.cents[c]));
-  el("patlisthdr").textContent=`Pattern P${ci+1}: ${cnt[c]} genes (closest to centroid first)`;
-  el("patlist").innerHTML=`<table class="tbl"><tr><th>Gene</th><th>biotype</th></tr>`+
-    members.slice(0,300).map(i=>`<tr class="clickable" data-g="${top[i]}"><td>${GENES[top[i]]}</td><td>${BIOTYPES[BT[top[i]]]}</td></tr>`).join("")+`</table>`;
-  document.querySelectorAll("#patlist tr.clickable").forEach(tr=>tr.addEventListener("click",()=>{jumpToGene(+tr.dataset.g);}));
-  const btn=el("patexport"); btn.style.display="inline-block";
-  btn.onclick=()=>downloadCSV("gene,gene_id,biotype\n"+members.map(i=>
-    [GENES[top[i]].replace(/,/g,";"),IDS[top[i]],BIOTYPES[BT[top[i]]]].map(csvq).join(",")).join("\n"),`pattern_P${ci+1}_genes.csv`);
+  if(!patState) return;
+  patState.sel= ci>=0&&ci<patState.order.length? ci : -1;
+  el("patPick").value=patState.sel<0? "all" : String(patState.sel);
+  drawPatPanels(); drawPatTable();
+}
+let PATSORT=null;
+function drawPatTable(){
+  const P=patState; if(!P){ el("patlist").innerHTML=""; return; }
+  const hasF=P.rows.some(r=>isFinite(r.q)), pcI=BIOTYPES.indexOf("protein_coding"), pcOnly=el("patPC").checked&&pcI>=0;
+  el("patPC").disabled=pcI<0;
+  let rows=P.rows.filter(r=>(P.sel<0||r.ci===P.sel)&&(!pcOnly||BT[r.g]===pcI));
+  const S0=PATSORT||{key:hasF? "q" : "range", dir:hasF? 1 : -1}, key=(!hasF&&(S0.key==="q"||S0.key==="F"))? "range" : S0.key, dir=key===S0.key? S0.dir : -1;
+  const val={gene:r=>geneTitle(r.g).toLowerCase(), ci:r=>r.ci, hi:r=>r.hi, lo:r=>r.lo, range:r=>r.range, F:r=>isFinite(r.F)? r.F : -Infinity, q:r=>isFinite(r.q)? r.q : Infinity, bio:r=>String(BIOTYPES[BT[r.g]])}[key];
+  rows=rows.slice().sort((a,b)=>{ const x=val(a), y=val(b); return (x<y? -1 : x>y? 1 : b.range-a.range)*dir; });
+  const total=rows.length, cap=300, arrow=k2=>k2===key? (dir>0? " ▲" : " ▼") : "";
+  const th=(k2,lab,tip)=>`<th class="patsort" data-k="${k2}" style="cursor:pointer" title="${tip||"Sort"}">${lab}${arrow(k2)}</th>`;
+  el("patlisthdr").textContent= P.sel<0? `Genes of all ${P.order.length} patterns (${total.toLocaleString()})` : `Pattern P${P.sel+1}: ${P.desc[P.sel]} (${total.toLocaleString()} genes)`;
+  el("patenr").disabled=P.sel<0;
+  el("patenr").title=P.sel<0? "Choose one pattern first" : "Over-representation analysis of this pattern's genes in the Enrichment tab, against all the clustered genes";
+  el("patlist").innerHTML=`<table class="tbl"><tr>${th("gene","Gene")}${th("ci","pattern")}${th("hi","highest in")}${th("lo","lowest in")}${th("range","range (log₂)","Largest difference between two group means")}${hasF? th("F","F","Moderated F across groups")+th("q","FDR","Moderated F test, Benjamini–Hochberg") : ""}${th("bio","biotype")}</tr>`+
+    rows.slice(0,cap).map(r=>`<tr class="clickable" data-g="${r.g}"><td>${GENES[r.g]}</td><td><b style="color:${patCol(r.ci)}">P${r.ci+1}</b></td><td>${esc(P.labs[r.hi])}</td><td>${esc(P.labs[r.lo])}</td><td>${r.range.toFixed(2)}</td>${hasF? `<td>${isFinite(r.F)? r.F.toFixed(1) : "–"}</td><td>${fmtP(r.q)}</td>` : ""}<td>${BIOTYPES[BT[r.g]]}</td></tr>`).join("")+`</table>`+
+    (total>cap? `<div class="footer-note" style="margin-top:4px">The first ${cap} of ${total.toLocaleString()} genes in this order are listed; the export has all of them.</div>` : "");
+  document.querySelectorAll("#patlist tr.clickable").forEach(tr=>tr.addEventListener("click",()=>{ jumpToGene(+tr.dataset.g); }));
+  document.querySelectorAll("#patlist th.patsort").forEach(h=>h.addEventListener("click",()=>{ const k2=h.dataset.k; PATSORT={key:k2, dir:k2===key? -dir : (k2==="range"||k2==="F"? -1 : 1)}; drawPatTable(); }));
 }
 el("gsrun").addEventListener("click",drawGeneSet);
 function drawGeneSet(){
@@ -6009,7 +6173,7 @@ function refreshEnrSrc(){
   sel.innerHTML="";
   [["de_up","DE up (current contrast)"],["de_dn","DE down (current contrast)"],["de_all","DE up+down"],["paste","Pasted list"]]
     .forEach(([v,l])=>sel.add(new Option(l,v)));
-  if(patState) patState.order.forEach((c,ci)=>sel.add(new Option(`Pattern P${ci+1} (${patState.cnt[c]} genes)`,"pat"+ci)));
+  if(patState) patState.order.forEach((c,ci)=>sel.add(new Option(`Pattern P${ci+1}: ${patState.desc? patState.desc[ci] : ""} (${patState.cnt[c]} genes)`,"pat"+ci)));
   if(META&&META.rows&&META.rows.length) sel.add(new Option(`Meta-analysis genes (${metaEnrSpecText()})`,"meta"));
   if(IXRES&&(IXRES.up+IXRES.dn)) sel.add(new Option(`Interaction genes (${IXRES.up+IXRES.dn})`,"ix"));
   if(GENELIST&&GENELIST.genes.length) sel.add(new Option(`Gene list: ${GENELIST.label} (${GENELIST.genes.length})`,"list"));
@@ -6142,7 +6306,7 @@ function querySetIdx(){
     const sp=IXRES.spec; return {idx, label:`interaction (${sp.B2} − ${sp.A2}) − (${sp.B1} − ${sp.A1}), FDR ≤ ${IXRES.fdr}, |log₂FC| ≥ ${IXRES.lt}`}; }
   if(src.startsWith("pat")){
     const ci=parseInt(src.slice(3),10); const c=patState.order[ci];
-    return {idx:patState.km.asg.map((a,i)=>a===c?patState.top[i]:-1).filter(i=>i>=0), label:`pattern P${ci+1}`};
+    return {idx:patState.km.asg.map((a,i)=>a===c?patState.top[i]:-1).filter(i=>i>=0), label:`pattern P${ci+1}${patState.desc&&patState.desc[ci]? " ("+patState.desc[ci]+")" : ""}`};
   }
   if(src==="paste"){
     const toks=el("enrpaste").value.split(/[\s,;]+/).filter(Boolean);
@@ -6543,7 +6707,7 @@ function runEnrichment(){
   if(qs.err){ clearEnrDisplay(qs.err); return; }
   if(qs.idx.length<3){ clearEnrDisplay(`No results: the query "${qs.label}" contains only ${qs.idx.length} gene${qs.idx.length===1?"":"s"}; at least 3 are needed. Try relaxing the FDR / fold-change thresholds in the DE tab, a different contrast, or the opposite direction.`); return; }
   const srcE=el("enrsrc").value, U0=oraUniverse();
-  // pattern clusters are drawn from the most variable genes, so those genes (annotated) are the universe
+  // pattern clusters are drawn from the clustered genes only, so those genes (annotated) are the universe
   const patU= (srcE.startsWith("pat")&&patState) || (srcE==="meta"&&qs.univ);
   const U= srcE==="meta"&&qs.univ? new Set(qs.univ.filter(g=>U0.has(g))) : patU? new Set(patState.top.filter(g=>U0.has(g))) : U0;
   const Q=new Set(qs.idx.filter(g=>U.has(g))), q=Q.size, N=U.size, qAll=new Set(qs.idx).size;
@@ -6759,7 +6923,7 @@ function genMethods(){
   const nInc=included.filter(Boolean).length;
   const kGroups=GROUPS.filter(g=>S.filter((s,i)=>included[i]&&s.group===g).length>0).length;
   const txt=
-`Expression data (${FILTER.ng0.toLocaleString()} features × ${nS} samples) were analyzed with benchsiDE version ${APP_VERSION} (client-side, in-browser; https://www.benchside.org, source at https://github.com/jyaron/benchsiDE). ${SYNNOTE? SYNNOTE+" " : ""}${NORMNOTE} ${FILTER.mode==="fbe"?`Genes were filtered with edgeR filterByExpr at default settings (Chen Y, Lun ATL & Smyth GK, F1000Research 5:1438, 2016), retaining ${nG.toLocaleString()} genes.`:`Genes with expression ≥ ${FILTER.thr} in at least ${FILTER.minS} samples were retained (${nG.toLocaleString()} genes).`} Expression values were ${HASCOUNTS?`log₂ counts per million with a library-size-scaled prior count of 2 (edgeR cpm, log = TRUE)`:DATALOG?`the supplied log₂ values`:`log₂(x + 1)-transformed values`}${HASCOUNTS&&deMethod==="voom"?` (voom used its own transform, below)`:``}. The design comprised ${nInc} included samples in ${kGroups} groups (factor: ${FACTOR}, treated as ${NUMERIC?"an ordered numeric variable (time course / dose–response)":"unordered categorical conditions"}).${nInc<nS?` Gene filtering and normalization used all ${nS} loaded samples; the ${nS-nInc} excluded sample${nS-nInc===1?"":"s"} (${S.filter((x,q)=>!included[q]).map(x=>x.id).join(", ")}) ${nS-nInc===1?"was":"were"} left out of every model fit and comparison.`:``} Principal component analysis used the 2,000 most variable genes, gene-centered. Multidimensional scaling used pairwise leading-logFC distances (root-mean of the top 500 per-pair squared log₂ differences) with classical scaling, as in limma plotMDS (Ritchie ME et al., Nucleic Acids Res 43:e47, 2015). ${deMethodsText()}${kGroups>2&&curGene!=null?`In Gene Explorer, differences across all groups for a single gene were assessed by one-way ANOVA and Kruskal–Wallis tests${NUMERIC?", and monotonic trends by Spearman correlation with the numeric group value":""}. `:``}${patState?`Group patterns were identified by k-means clustering (k-means++ initialization) of per-group mean z-score profiles of the most variable genes. `:``}${BATCHDISP?`For display, PCA/heatmap/gene plots show values adjusted for ${BATCHDISP} with the removeBatchEffect procedure (group effects retained; limma); all statistics were computed on unadjusted values. `:``}${MODF?`Genome-wide differences across all groups were tested per gene with a moderated one-way F-statistic (between-group mean square over the empirical-Bayes posterior variance; limma eBayes; Smyth GK, Stat Appl Genet Mol Biol 3:Article3, 2004), with BH correction. `:``}${DSETS.length?`${DSETS.length===1?`A second dataset was`:`${DSETS.length} additional datasets were`} analyzed with independent pipelines (filterByExpr, TMM, log₂ CPM as above, and a limma-trend moderated t for the chosen contrast${DEFIT==="all"?", fitted to all groups of that dataset":""}${DSETS.some(d=>(d.covSel||[]).length)?`, adjusted within each dataset for ${DSETS.filter(d=>(d.covSel||[]).length).map(d=>{ const r=d.res&&!d.res.err? d.res : null; const fit=r? (r.cov||"none") : d.covSel.join(" + "); const out=r&&r.covNotEstimable&&r.covNotEstimable.length? ` (${r.covNotEstimable.join(", ")} not estimable, left out)` : ""; return d.label+": "+fit+out; }).join("; ")}`:``}); raw expression values were never merged or renormalized across datasets. Cross-dataset comparisons used genes matched by case-normalized symbol (same-species) or ${orthoMethodsText()}${DSETS.some(d=>d.nCust)?`, supplemented by a user-supplied identifier mapping (${DSETS.filter(d=>d.nCust).map(d=>`${d.custName}: ${d.nCust.toLocaleString()} pairs for ${d.label}`).join("; ")}) applied before the built-in matching`:``}${DSETS.some(d=>d.nViaName)?`; in addition, ${DSETS.filter(d=>d.nViaName).map(d=>`${d.nViaName.toLocaleString()} genes for ${d.label}`).join(" and ")} were matched one to one through gene names used as given, that is, names in a matrix that are human gene symbols but not symbols of that dataset's species (provider annotation by sequence similarity), each treated as that human gene; these pairings are not recorded orthology`:``} and operated on within-dataset statistics only, restricted to genes present in the session dataset${CMPLAST?`: Pearson correlation of log₂ fold changes and moderated t-statistics, one-sided hypergeometric tests of directional hit-set overlap, and rank-rank hypergeometric overlap maps computed as in the Bioconductor RRHO package (Plaisier SB, Taschereau R, Wong JA, Graeber TG, Nucleic Acids Res 38:e169, 2010; descriptive, as these p-values assume independent genes)`:``}${CONSENSUS?`${CMPLAST?"; ":": "}across all datasets, a consensus vote count of within-dataset significance (no pooled p-values)`:``}. ${FAMROWS&&FAMROWS.length?`Many-to-many homology families (MGI classes merged by shared membership${famLoadedPairs().has("hp")||famLoadedPairs().has("mp")||famLoadedPairs().has("rp")? ", and for pig connected components of the Ensembl 116 Compara ortholog graph" : ""}; the families the strict 1:1 table excludes) were analyzed as modules: each family scored as the mean z of its member genes within each dataset separately, group effects tested by Welch t within each dataset with BH correction across tested families, and cross-species agreement reported as direction concordance - no one-to-one gene assignment is made for these families. `:``}${SIGRAN&&SIGRES?`Signature transfer scored each sample of each comparison dataset as the mean, over the signature's genes, of the z-score computed entirely within that dataset${SIGRES.spec.sign.some(x=>x<0)? " (genes down-regulated in the session with reversed sign)" : ""}${SIGRES.useFam&&SIGRES.maps.some(m=>m.M.cross)? (SIGRES.maps.every(m=>!m.M.cross||[el("species").value, m.d.species].sort().join("|")==="human|mouse")? "; between human and mouse, genes were matched through one-to-one orthologs, and genes without one were carried through their homology family (connected component of the MGI human–mouse homology graph), each family scored once as the mean z of its members present in the dataset" : "; between species, genes were matched through one-to-one orthologs, and genes without one were carried through their homology family (connected component of the MGI homology graph, or of the Ensembl 116 Compara ortholog graph for pig), each family scored once as the mean z of its members present in the dataset") : ""}. Separation of each dataset's contrast groups was summarized by the Mann-Whitney AUC (descriptive) and by Hedges' g (bias-corrected standardized mean difference of the score), and tested in two ways: by the Welch t-test of the scores between the groups (self-contained), and by the Welch t statistic against ${SIGRES.NNULL} seeded random signatures (gene sets of the same size and numbers of up- and down-regulated genes drawn from the session's genes, transferred and scored in the same way, the same random gene set in every dataset) (empirical p; a competitive random-set null, cf. Wu D & Smyth GK, Nucleic Acids Res 40:e133, 2012); replication required both p-values ≤ 0.05 and the separation in the direction of the signature (the self-contained test alone is not calibrated when the contrast changes many genes, and the competitive test alone is not calibrated for a co-regulated signature when the groups do not differ). ${SIGRES.pooled? `Hedges' g was pooled over the ${SIGRES.pooled.k} independent comparison datasets (the discovery dataset excluded) with a ${({REML:"REML random-effects",REM:"DerSimonian-Laird random-effects",FEM:"fixed-effect"})[SIGRES.pooled.method]} model${SIGRES.pooled.hk? " and the Hartung-Knapp-Sidik-Jonkman test" : ""} (as metafor::rma on escalc(measure = "SMD") values; Viechtbauer W, J Stat Softw 36(3), 2010), and the pooled effect was also compared with the pooled effects of the random signatures, pooled the same way (empirical p); pooled replication likewise required both p-values ≤ 0.05. ` : ""}`:``}`:``}${ALLPAIRS?`All pairwise group contrasts were computed with the same per-contrast statistics as the primary comparison; no joint model was fitted, and FDR control is within-contrast. `:``}${HUBS?`Network hub genes were ranked by soft connectivity, defined as the sum over all gene pairs of ${HUBS.signed?"signed":"unsigned"} correlation adjacencies (|r| raised to β = ${HUBS.beta}) among the ${HUBS.M.toLocaleString()} most variable genes, following the WGCNA connectivity definition (Zhang B & Horvath S, Stat Appl Genet Mol Biol 4:Article17, 2005; Langfelder P & Horvath S, BMC Bioinformatics 9:559, 2008); connectivity rankings at small sample sizes were treated as screening output. ${HUBNET?`The network view showed the ${HUBNET.H} most connected genes${HUBNET.nb?` and their ${HUBNET.nb} most strongly correlated partners`:``}, with edges for gene pairs with |r| ≥ ${HUBNET.rmin}${HUBNET.m?`, each gene keeping its ${HUBNET.m} strongest`:``} (${HUBNET.layout==="circle"?"circular layout ordered by average-linkage clustering on 1 − |r|":"seeded force-directed layout (Fruchterman TMJ & Reingold EM, Softw Pract Exp 21:1129, 1991)"}). `:``}${HUBNB?`The neighbourhood of ${geneTitle(HUBNB.hub)} was defined as its ${HUBNB.N} most strongly correlated genes (largest |r|) among the same ${HUBNB.M.toLocaleString()} genes, using ${HUBNB.mode==="within"?`the partial correlation given group, computed as the Pearson correlation of the residuals after removing each group's mean (Baba K, Shibata R & Sibuya M, Aust N Z J Stat 46:657, 2004), so that correlation produced only by shared group differences was not counted as co-expression (cf. Parsana P et al., Genome Biol 20:94, 2019); p-values used a t test on n − G − 1 = ${HUBNB.df} degrees of freedom`:`Pearson correlation across all ${HUBNB.n} included samples; p-values used a t test on n − 2 = ${HUBNB.df} degrees of freedom`}. It was displayed as an ego network centred on the hub (Everett M & Borgatti SP, Soc Netw 27:31, 2005), as a heatmap of per-sample z-scores with samples grouped by condition (Eisen MB, Spellman PT, Brown PO & Botstein D, Proc Natl Acad Sci USA 95:14863, 1998), and as a per-sample neighbourhood score, the mean of the members' z-scores with negatively correlated members sign-reversed (cf. Lee E, Chuang HY, Kim JW, Ideker T & Lee D, PLoS Comput Biol 4:e1000217, 2008); the score was used descriptively because the members were selected from the same samples. Its gene-set enrichment was tested by the hypergeometric test against the screened genes annotated in the library, with BH correction, and the node and edge tables were exported for Cytoscape (Shannon P et al., Genome Res 13:2498, 2003). `:``}${HUBX?`Its preservation in each independent comparison dataset (contrast samples only) was quantified by the WGCNA module-preservation statistic Zsummary (Langfelder P, Luo R, Oldham MC & Horvath S, PLoS Comput Biol 7:e1001057, 2011), computed as in WGCNA 1.74 (unsigned adjacency |r|^6; Zdensity from the proportion of variance explained, mean sign-aware kME, mean sign-aware correlation and mean adjacency; Zconnectivity from the correlations of intramodular connectivity, kME and pairwise correlations), each Z against 100 random gene sets of the same size in the test dataset${HUBX.mode==="within"?", with correlations computed after removing each group's mean":""}. Because random gene sets, and random sets of differentially expressed genes, also exceeded the published thresholds in calibration on psoriasis datasets, Zsummary was compared empirically, in the same dataset, with 100 random gene sets of the same size, with 100 random sets whose members came from the same log₂FC deciles of the discovery contrast (DE-matched), and with 100 neighbourhoods of random seed genes built by the same procedure; preservation beyond its shared differential expression required an empirical p ≤ 0.05 against the DE-matched sets. Rewiring was tested per dataset by Fisher's z test of the hub–partner correlation between the two contrast groups (Fisher RA, Biometrika 10:507, 1915; cf. Fukushima A, Gene 518:209, 2013), calibrated against 1,000 random gene pairs from the same log₂FC deciles as the hub and the partner (two-sided empirical p), with BH correction across partners; datasets were not pooled, and replication was counted across the independent comparison datasets (the discovery dataset excluded). `:``}${HUBXCONS?`Consensus hubs were identified by robust rank aggregation (Kolde R, Laur S, Adler P & Vilo J, Bioinformatics 28:573, 2012; RRA score, BH-adjusted) of soft-connectivity ranks (|r|^${HUBXCONS.beta}) computed in each of ${HUBXCONS.nLists} datasets over one common universe of ${HUBXCONS.N.toLocaleString()} genes matched in every dataset, chosen by median variance rank. `:``}`:``}${META?`Effect sizes were combined across datasets (${META.idxs.map((i,a)=>dsLabel(i)+": "+META.clabels[a]+(META.nInfo?`, ${META.nInfo[a].nB} vs ${META.nInfo[a].nA} samples${META.nInfo[a].subj?` from ${META.nInfo[a].subj.n} ${META.nInfo[a].subj.col} levels`:""}`:"")).join("; ")}${META.nInfo?`; ${META.nInfo.reduce((x,m)=>x+m.n,0)} samples in total`:""}) by ${metaModelText(META,"adj")} meta-analysis of each dataset's own log₂ fold change and its standard error (${META.method==="REML"? "between-dataset variance by restricted maximum likelihood; Viechtbauer W, J Educ Behav Stat 30:261, 2005" : META.method==="REM"? "DerSimonian R & Laird N, Control Clin Trials 7:177, 1986" : "inverse-variance weights"}${META.hk? `; ${META.hk==="adhoc"?"truncated ":""}Hartung-Knapp-Sidik-Jonkman standard error and t test on k−1 degrees of freedom: Hartung J & Knapp G, Stat Med 20:3875, 2001; Sidik K & Jonkman JN, Stat Med 21:3153, 2002${META.hk==="adhoc"?"; Knapp G & Hartung J, Stat Med 22:2693, 2003":""}` : "; Wald z test"}; computed as metafor::rma, Viechtbauer W, J Stat Softw 36(3), 2010)${META_DFADJ?`; because each standard error is estimated from few residual degrees of freedom, it was replaced by |log₂FC|/|z|, where z is the normal quantile with the same two-sided tail probability as the dataset's moderated t on its own degrees of freedom`:``}, with Cochran's Q and I² as heterogeneity measures (Higgins JPT & Thompson SG, Stat Med 21:1539, 2002${META.method==="REML"?"; I² computed from the REML estimate of τ², as in metafor":""}), ${META.hk? `a Hartung-Knapp t test on k − 1 degrees of freedom` : `a Wald z test`} and Benjamini-Hochberg correction across the ${META.nTested.toLocaleString()} genes matched in at least ${META.minK} datasets; raw expression values were not combined. The shared signature comprised genes with meta FDR ≤ ${META.fdr}, |pooled log₂FC| ≥ ${META.lfcMin} and the same direction of change in every contributing dataset${META.usePI?`, whose 95% prediction interval for a new study (t distribution with k − 2 df; Riley RD, Higgins JPT & Deeks JJ, BMJ 342:d549, 2011) excluded 0`:``}${META.i2Max<100?`, and I² ≤ ${META.i2Max}%`:``} (${META.sig.length.toLocaleString()} genes)${META.loo.length?`; its robustness was assessed by recomputing it with each dataset omitted`:``}. `:``}${DISCO?`Discovery screening scored gene families (symbol-prefix heuristic) and library gene sets as modules (mean z-score of member genes per sample) and tested group effects with ${DISCO.rows.length&&DISCO.rows[0].camera?"the CAMERA competitive gene-set test accounting for inter-gene correlation (Wu MD & Smyth GK, Nucleic Acids Res 40:e133, 2012)":"a competitive null of "+DISCO.B+" size-matched random gene sets (seeded permutations)"}, BH-FDR across ${DISCO.rows.length} modules (overlapping modules: BH under positive dependence). This is a descriptive screen for coordinated regulation. `:``}${enrResults&&enrResults.mode==="fry"?`${ENRMAT?`The enrichment-across-contrasts matrix ran the same FRY test for each pairwise contrast${DEFIT==="all"?", each within the model fitted to all groups,":", each fitted on its two groups only,"} with BH correction within each contrast. `:``}Self-contained gene-set testing used the FRY fast-rotation test at default settings (posterior-sd standardization; Wu D et al., Bioinformatics 26:2176-2182, 2010 [ROAST], as implemented in limma), BH-corrected, on the unweighted log₂-CPM values${HASCOUNTS?"":" (the log₂ expression values used for differential expression)"} with the linear model of the differential-expression contrast (${DEFIT==="all"?"all groups":"the two compared groups"}${enrResults.covUsed&&enrResults.covUsed.length?", adjusted for "+enrResults.covUsed.join(", "):""}${enrResults.covOut&&enrResults.covOut.length?"; "+enrResults.covOut.join(", ")+" not estimable and left out":""}; ${enrResults.nFit||""} samples)${deMethod==="voom"?"; voom precision weights are not used by FRY":""}. `:``}${enrResults&&enrResults.mode==="gsea"?(GSEAMODE==="samples"?`Gene-set enrichment analysis (Subramanian A et al., PNAS 102:15545-15550, 2005) ranked genes by moderated t and assessed each set with ${GSEAB} sample-label permutations; FDR was estimated from the pooled normalized enrichment scores of the permutations. `:`Preranked gene-set enrichment analysis (gene-set permutation) was used for ranking only; its p-values do not account for correlation between genes. `):``}${enrResults&&(enrResults.mode==="fry"||enrResults.mode==="gsea")&&GMT?`Gene sets were taken from ${(enrResults.libCite||GMTCITE)?`the built-in ${enrResults.lib||GMTname} library (${enrResults.libCite||GMTCITE})`:`a user-supplied GMT library (${enrResults.lib||GMTname})`}. `:``}${enrResults&&(!enrResults.mode||enrResults.mode==="ora")&&GMT?`Gene-set over-representation used one-sided hypergeometric tests against ${(enrResults.libCite||GMTCITE)?`the built-in ${enrResults.lib||GMTname} library (${enrResults.libCite||GMTCITE})`:`a user-supplied GMT library`} with all retained genes as universe, BH-corrected.`:``}${heatClusters&&GMT?` Enrichment of k-means heatmap clusters uses the same test but is reported descriptively: the clusters are data-derived (selected from top DE or most-variable genes), so cluster-level FDR values should not be read as confirmatory hypothesis tests.`:``}${TRAITRES?` Association of gene expression with the sample trait ${TRAITRES.o.trait}${TRAITRES.o.transform!=="none"?` (${TRAITRES.D.trLab}-transformed)`:""} was tested with limma linear models (${traitModelText(TRAITRES).replace("log₂ expression","log₂-CPM")}; the trait standardized, effects reported per unit and per SD) and empirical Bayes moderation with an intensity trend (eBayes(trend = TRUE)) over ${TRAITRES.mode==="means"?`${TRAITRES.n} ${TRAITRES.o.block} means of ${TRAITRES.D.cols.length} samples: because the trait is constant within ${TRAITRES.o.block}, each ${TRAITRES.o.block} was summarized by the mean of its samples${TRAITRES.agg.withinG?", after removing the group effect estimated within blocks,":""} and the means were analysed as independent observations`:`${TRAITRES.n} samples${TRAITRES.blockMode==="dupcor"?`, with ${TRAITRES.o.block} as a random block: the intra-block correlation (${TRAITRES.rho.toFixed(3)}) was estimated by duplicateCorrelation and used in generalized least squares (lmFit with block and correlation; Smyth GK, Michaud J & Scott HS, Bioinformatics 21:2067, 2005)`:""}`}; BH-adjusted p-values. Influential observations were flagged by Cook's distance > 1 (Cook RD, Technometrics 19:15, 1977). `:``}${TRAITCAM?`Gene sets (${TRAITCAM.lib}, 5–500 genes) were tested against the trait coefficient by CAMERA with the inter-gene correlation estimated from the data (Wu D & Smyth GK, Nucleic Acids Res 40:e133, 2012). `:``}${TRAITMOD?`Module–trait relationships were tested as in WGCNA (Langfelder P & Horvath S, BMC Bioinformatics 9:559, 2008): the eigengene of each module (first principal component of its scaled genes) was tested in the same linear model, reported as the partial correlation t/√(t² + df), with BH correction over the module × trait matrix. `:``}${ANNO?` ${ACCEPTNAMES&&aliasCount(sessAliasesAll())? `Gene names in the expression matrix were used as given: ${acceptNamesNote(aliasCount(sessAliasesAll()), el("species").value)}, and each was treated as that human gene for cross-dataset matching, homology families and built-in gene-set libraries; these assignments rest on the provider's annotation, not on recorded orthology. ` : ``}Gene identifiers were mapped to ${({human:"official HGNC", mouse:"official MGI", rat:"official RGD", pig:"NCBI Gene"})[el("species").value]||"official"} symbols using ${ANNO.source} (${ANNO.name}; ${ANNO.n.toLocaleString()} mappings). Reference: ${ANNO.citation}.`:""}${IXRES?" "+ixMethodsText():""}`;
+`Expression data (${FILTER.ng0.toLocaleString()} features × ${nS} samples) were analyzed with benchsiDE version ${APP_VERSION} (client-side, in-browser; https://www.benchside.org, source at https://github.com/jyaron/benchsiDE). ${SYNNOTE? SYNNOTE+" " : ""}${NORMNOTE} ${FILTER.mode==="fbe"?`Genes were filtered with edgeR filterByExpr at default settings (Chen Y, Lun ATL & Smyth GK, F1000Research 5:1438, 2016), retaining ${nG.toLocaleString()} genes.`:`Genes with expression ≥ ${FILTER.thr} in at least ${FILTER.minS} samples were retained (${nG.toLocaleString()} genes).`} Expression values were ${HASCOUNTS?`log₂ counts per million with a library-size-scaled prior count of 2 (edgeR cpm, log = TRUE)`:DATALOG?`the supplied log₂ values`:`log₂(x + 1)-transformed values`}${HASCOUNTS&&deMethod==="voom"?` (voom used its own transform, below)`:``}. The design comprised ${nInc} included samples in ${kGroups} groups (factor: ${FACTOR}, treated as ${NUMERIC?"an ordered numeric variable (time course / dose–response)":"unordered categorical conditions"}).${nInc<nS?` Gene filtering and normalization used all ${nS} loaded samples; the ${nS-nInc} excluded sample${nS-nInc===1?"":"s"} (${S.filter((x,q)=>!included[q]).map(x=>x.id).join(", ")}) ${nS-nInc===1?"was":"were"} left out of every model fit and comparison.`:``} Principal component analysis used the 2,000 most variable genes, gene-centered. Multidimensional scaling used pairwise leading-logFC distances (root-mean of the top 500 per-pair squared log₂ differences) with classical scaling, as in limma plotMDS (Ritchie ME et al., Nucleic Acids Res 43:e47, 2015). ${deMethodsText()}${kGroups>2&&curGene!=null?`In Gene Explorer, differences across all groups for a single gene were assessed by one-way ANOVA and Kruskal–Wallis tests${NUMERIC?", and monotonic trends by Spearman correlation with the numeric group value":""}. `:``}${patState?`Group patterns were identified by k-means clustering (k-means++ initialization, k = ${patState.order.length}) of the per-group mean z-score profiles of ${patState.how==="f"? `the ${patState.top.length.toLocaleString()} genes with the largest moderated F statistic among those that differed between groups (FDR ≤ ${parseFloat(el("modffdr").value)||0.05})` : `the ${patState.top.length.toLocaleString()} most variable genes`}. `:``}${BATCHDISP?`For display, PCA/heatmap/gene plots show values adjusted for ${BATCHDISP} with the removeBatchEffect procedure (group effects retained; limma); all statistics were computed on unadjusted values. `:``}${MODF?`Genome-wide differences across all groups were tested per gene with a moderated one-way F-statistic (between-group mean square over the empirical-Bayes posterior variance; limma eBayes; Smyth GK, Stat Appl Genet Mol Biol 3:Article3, 2004), with BH correction. `:``}${DSETS.length?`${DSETS.length===1?`A second dataset was`:`${DSETS.length} additional datasets were`} analyzed with independent pipelines (filterByExpr, TMM, log₂ CPM as above, and a limma-trend moderated t for the chosen contrast${DEFIT==="all"?", fitted to all groups of that dataset":""}${DSETS.some(d=>(d.covSel||[]).length)?`, adjusted within each dataset for ${DSETS.filter(d=>(d.covSel||[]).length).map(d=>{ const r=d.res&&!d.res.err? d.res : null; const fit=r? (r.cov||"none") : d.covSel.join(" + "); const out=r&&r.covNotEstimable&&r.covNotEstimable.length? ` (${r.covNotEstimable.join(", ")} not estimable, left out)` : ""; return d.label+": "+fit+out; }).join("; ")}`:``}); raw expression values were never merged or renormalized across datasets. Cross-dataset comparisons used genes matched by case-normalized symbol (same-species) or ${orthoMethodsText()}${DSETS.some(d=>d.nCust)?`, supplemented by a user-supplied identifier mapping (${DSETS.filter(d=>d.nCust).map(d=>`${d.custName}: ${d.nCust.toLocaleString()} pairs for ${d.label}`).join("; ")}) applied before the built-in matching`:``}${DSETS.some(d=>d.nViaName)?`; in addition, ${DSETS.filter(d=>d.nViaName).map(d=>`${d.nViaName.toLocaleString()} genes for ${d.label}`).join(" and ")} were matched one to one through gene names used as given, that is, names in a matrix that are human gene symbols but not symbols of that dataset's species (provider annotation by sequence similarity), each treated as that human gene; these pairings are not recorded orthology`:``} and operated on within-dataset statistics only, restricted to genes present in the session dataset${CMPLAST?`: Pearson correlation of log₂ fold changes and moderated t-statistics, one-sided hypergeometric tests of directional hit-set overlap, and rank-rank hypergeometric overlap maps computed as in the Bioconductor RRHO package (Plaisier SB, Taschereau R, Wong JA, Graeber TG, Nucleic Acids Res 38:e169, 2010; descriptive, as these p-values assume independent genes)`:``}${CONSENSUS?`${CMPLAST?"; ":": "}across all datasets, a consensus vote count of within-dataset significance (no pooled p-values)`:``}. ${FAMROWS&&FAMROWS.length?`Many-to-many homology families (MGI classes merged by shared membership${famLoadedPairs().has("hp")||famLoadedPairs().has("mp")||famLoadedPairs().has("rp")? ", and for pig connected components of the Ensembl 116 Compara ortholog graph" : ""}; the families the strict 1:1 table excludes) were analyzed as modules: each family scored as the mean z of its member genes within each dataset separately, group effects tested by Welch t within each dataset with BH correction across tested families, and cross-species agreement reported as direction concordance - no one-to-one gene assignment is made for these families. `:``}${SIGRAN&&SIGRES?`Signature transfer scored each sample of each comparison dataset as the mean, over the signature's genes, of the z-score computed entirely within that dataset${SIGRES.spec.sign.some(x=>x<0)? " (genes down-regulated in the session with reversed sign)" : ""}${SIGRES.useFam&&SIGRES.maps.some(m=>m.M.cross)? (SIGRES.maps.every(m=>!m.M.cross||[el("species").value, m.d.species].sort().join("|")==="human|mouse")? "; between human and mouse, genes were matched through one-to-one orthologs, and genes without one were carried through their homology family (connected component of the MGI human–mouse homology graph), each family scored once as the mean z of its members present in the dataset" : "; between species, genes were matched through one-to-one orthologs, and genes without one were carried through their homology family (connected component of the MGI homology graph, or of the Ensembl 116 Compara ortholog graph for pig), each family scored once as the mean z of its members present in the dataset") : ""}. Separation of each dataset's contrast groups was summarized by the Mann-Whitney AUC (descriptive) and by Hedges' g (bias-corrected standardized mean difference of the score), and tested in two ways: by the Welch t-test of the scores between the groups (self-contained), and by the Welch t statistic against ${SIGRES.NNULL} seeded random signatures (gene sets of the same size and numbers of up- and down-regulated genes drawn from the session's genes, transferred and scored in the same way, the same random gene set in every dataset) (empirical p; a competitive random-set null, cf. Wu D & Smyth GK, Nucleic Acids Res 40:e133, 2012); replication required both p-values ≤ 0.05 and the separation in the direction of the signature (the self-contained test alone is not calibrated when the contrast changes many genes, and the competitive test alone is not calibrated for a co-regulated signature when the groups do not differ). ${SIGRES.pooled? `Hedges' g was pooled over the ${SIGRES.pooled.k} independent comparison datasets (the discovery dataset excluded) with a ${({REML:"REML random-effects",REM:"DerSimonian-Laird random-effects",FEM:"fixed-effect"})[SIGRES.pooled.method]} model${SIGRES.pooled.hk? " and the Hartung-Knapp-Sidik-Jonkman test" : ""} (as metafor::rma on escalc(measure = "SMD") values; Viechtbauer W, J Stat Softw 36(3), 2010), and the pooled effect was also compared with the pooled effects of the random signatures, pooled the same way (empirical p); pooled replication likewise required both p-values ≤ 0.05. ` : ""}`:``}`:``}${ALLPAIRS?`All pairwise group contrasts were computed with the same per-contrast statistics as the primary comparison; no joint model was fitted, and FDR control is within-contrast. `:``}${HUBS?`Network hub genes were ranked by soft connectivity, defined as the sum over all gene pairs of ${HUBS.signed?"signed":"unsigned"} correlation adjacencies (|r| raised to β = ${HUBS.beta}) among the ${HUBS.M.toLocaleString()} most variable genes, following the WGCNA connectivity definition (Zhang B & Horvath S, Stat Appl Genet Mol Biol 4:Article17, 2005; Langfelder P & Horvath S, BMC Bioinformatics 9:559, 2008); connectivity rankings at small sample sizes were treated as screening output. ${HUBNET?`The network view showed the ${HUBNET.H} most connected genes${HUBNET.nb?` and their ${HUBNET.nb} most strongly correlated partners`:``}, with edges for gene pairs with |r| ≥ ${HUBNET.rmin}${HUBNET.m?`, each gene keeping its ${HUBNET.m} strongest`:``} (${HUBNET.layout==="circle"?"circular layout ordered by average-linkage clustering on 1 − |r|":"seeded force-directed layout (Fruchterman TMJ & Reingold EM, Softw Pract Exp 21:1129, 1991)"}). `:``}${HUBNB?`The neighbourhood of ${geneTitle(HUBNB.hub)} was defined as its ${HUBNB.N} most strongly correlated genes (largest |r|) among the same ${HUBNB.M.toLocaleString()} genes, using ${HUBNB.mode==="within"?`the partial correlation given group, computed as the Pearson correlation of the residuals after removing each group's mean (Baba K, Shibata R & Sibuya M, Aust N Z J Stat 46:657, 2004), so that correlation produced only by shared group differences was not counted as co-expression (cf. Parsana P et al., Genome Biol 20:94, 2019); p-values used a t test on n − G − 1 = ${HUBNB.df} degrees of freedom`:`Pearson correlation across all ${HUBNB.n} included samples; p-values used a t test on n − 2 = ${HUBNB.df} degrees of freedom`}. It was displayed as an ego network centred on the hub (Everett M & Borgatti SP, Soc Netw 27:31, 2005), as a heatmap of per-sample z-scores with samples grouped by condition (Eisen MB, Spellman PT, Brown PO & Botstein D, Proc Natl Acad Sci USA 95:14863, 1998), and as a per-sample neighbourhood score, the mean of the members' z-scores with negatively correlated members sign-reversed (cf. Lee E, Chuang HY, Kim JW, Ideker T & Lee D, PLoS Comput Biol 4:e1000217, 2008); the score was used descriptively because the members were selected from the same samples. Its gene-set enrichment was tested by the hypergeometric test against the screened genes annotated in the library, with BH correction, and the node and edge tables were exported for Cytoscape (Shannon P et al., Genome Res 13:2498, 2003). `:``}${HUBX?`Its preservation in each independent comparison dataset (contrast samples only) was quantified by the WGCNA module-preservation statistic Zsummary (Langfelder P, Luo R, Oldham MC & Horvath S, PLoS Comput Biol 7:e1001057, 2011), computed as in WGCNA 1.74 (unsigned adjacency |r|^6; Zdensity from the proportion of variance explained, mean sign-aware kME, mean sign-aware correlation and mean adjacency; Zconnectivity from the correlations of intramodular connectivity, kME and pairwise correlations), each Z against 100 random gene sets of the same size in the test dataset${HUBX.mode==="within"?", with correlations computed after removing each group's mean":""}. Because random gene sets, and random sets of differentially expressed genes, also exceeded the published thresholds in calibration on psoriasis datasets, Zsummary was compared empirically, in the same dataset, with 100 random gene sets of the same size, with 100 random sets whose members came from the same log₂FC deciles of the discovery contrast (DE-matched), and with 100 neighbourhoods of random seed genes built by the same procedure; preservation beyond its shared differential expression required an empirical p ≤ 0.05 against the DE-matched sets. Rewiring was tested per dataset by Fisher's z test of the hub–partner correlation between the two contrast groups (Fisher RA, Biometrika 10:507, 1915; cf. Fukushima A, Gene 518:209, 2013), calibrated against 1,000 random gene pairs from the same log₂FC deciles as the hub and the partner (two-sided empirical p), with BH correction across partners; datasets were not pooled, and replication was counted across the independent comparison datasets (the discovery dataset excluded). `:``}${HUBXCONS?`Consensus hubs were identified by robust rank aggregation (Kolde R, Laur S, Adler P & Vilo J, Bioinformatics 28:573, 2012; RRA score, BH-adjusted) of soft-connectivity ranks (|r|^${HUBXCONS.beta}) computed in each of ${HUBXCONS.nLists} datasets over one common universe of ${HUBXCONS.N.toLocaleString()} genes matched in every dataset, chosen by median variance rank. `:``}`:``}${META?`Effect sizes were combined across datasets (${META.idxs.map((i,a)=>dsLabel(i)+": "+META.clabels[a]+(META.nInfo?`, ${META.nInfo[a].nB} vs ${META.nInfo[a].nA} samples${META.nInfo[a].subj?` from ${META.nInfo[a].subj.n} ${META.nInfo[a].subj.col} levels`:""}`:"")).join("; ")}${META.nInfo?`; ${META.nInfo.reduce((x,m)=>x+m.n,0)} samples in total`:""}) by ${metaModelText(META,"adj")} meta-analysis of each dataset's own log₂ fold change and its standard error (${META.method==="REML"? "between-dataset variance by restricted maximum likelihood; Viechtbauer W, J Educ Behav Stat 30:261, 2005" : META.method==="REM"? "DerSimonian R & Laird N, Control Clin Trials 7:177, 1986" : "inverse-variance weights"}${META.hk? `; ${META.hk==="adhoc"?"truncated ":""}Hartung-Knapp-Sidik-Jonkman standard error and t test on k−1 degrees of freedom: Hartung J & Knapp G, Stat Med 20:3875, 2001; Sidik K & Jonkman JN, Stat Med 21:3153, 2002${META.hk==="adhoc"?"; Knapp G & Hartung J, Stat Med 22:2693, 2003":""}` : "; Wald z test"}; computed as metafor::rma, Viechtbauer W, J Stat Softw 36(3), 2010)${META_DFADJ?`; because each standard error is estimated from few residual degrees of freedom, it was replaced by |log₂FC|/|z|, where z is the normal quantile with the same two-sided tail probability as the dataset's moderated t on its own degrees of freedom`:``}, with Cochran's Q and I² as heterogeneity measures (Higgins JPT & Thompson SG, Stat Med 21:1539, 2002${META.method==="REML"?"; I² computed from the REML estimate of τ², as in metafor":""}), ${META.hk? `a Hartung-Knapp t test on k − 1 degrees of freedom` : `a Wald z test`} and Benjamini-Hochberg correction across the ${META.nTested.toLocaleString()} genes matched in at least ${META.minK} datasets; raw expression values were not combined. The shared signature comprised genes with meta FDR ≤ ${META.fdr}, |pooled log₂FC| ≥ ${META.lfcMin} and the same direction of change in every contributing dataset${META.usePI?`, whose 95% prediction interval for a new study (t distribution with k − 2 df; Riley RD, Higgins JPT & Deeks JJ, BMJ 342:d549, 2011) excluded 0`:``}${META.i2Max<100?`, and I² ≤ ${META.i2Max}%`:``} (${META.sig.length.toLocaleString()} genes)${META.loo.length?`; its robustness was assessed by recomputing it with each dataset omitted`:``}. `:``}${DISCO?`Discovery screening scored gene families (symbol-prefix heuristic) and library gene sets as modules (mean z-score of member genes per sample) and tested group effects with ${DISCO.rows.length&&DISCO.rows[0].camera?"the CAMERA competitive gene-set test accounting for inter-gene correlation (Wu MD & Smyth GK, Nucleic Acids Res 40:e133, 2012)":"a competitive null of "+DISCO.B+" size-matched random gene sets (seeded permutations)"}, BH-FDR across ${DISCO.rows.length} modules (overlapping modules: BH under positive dependence). This is a descriptive screen for coordinated regulation. `:``}${enrResults&&enrResults.mode==="fry"?`${ENRMAT?`The enrichment-across-contrasts matrix ran the same FRY test for each pairwise contrast${DEFIT==="all"?", each within the model fitted to all groups,":", each fitted on its two groups only,"} with BH correction within each contrast. `:``}Self-contained gene-set testing used the FRY fast-rotation test at default settings (posterior-sd standardization; Wu D et al., Bioinformatics 26:2176-2182, 2010 [ROAST], as implemented in limma), BH-corrected, on the unweighted log₂-CPM values${HASCOUNTS?"":" (the log₂ expression values used for differential expression)"} with the linear model of the differential-expression contrast (${DEFIT==="all"?"all groups":"the two compared groups"}${enrResults.covUsed&&enrResults.covUsed.length?", adjusted for "+enrResults.covUsed.join(", "):""}${enrResults.covOut&&enrResults.covOut.length?"; "+enrResults.covOut.join(", ")+" not estimable and left out":""}; ${enrResults.nFit||""} samples)${deMethod==="voom"?"; voom precision weights are not used by FRY":""}. `:``}${enrResults&&enrResults.mode==="gsea"?(GSEAMODE==="samples"?`Gene-set enrichment analysis (Subramanian A et al., PNAS 102:15545-15550, 2005) ranked genes by moderated t and assessed each set with ${GSEAB} sample-label permutations; FDR was estimated from the pooled normalized enrichment scores of the permutations. `:`Preranked gene-set enrichment analysis (gene-set permutation) was used for ranking only; its p-values do not account for correlation between genes. `):``}${enrResults&&(enrResults.mode==="fry"||enrResults.mode==="gsea")&&GMT?`Gene sets were taken from ${(enrResults.libCite||GMTCITE)?`the built-in ${enrResults.lib||GMTname} library (${enrResults.libCite||GMTCITE})`:`a user-supplied GMT library (${enrResults.lib||GMTname})`}. `:``}${enrResults&&(!enrResults.mode||enrResults.mode==="ora")&&GMT?`Gene-set over-representation used one-sided hypergeometric tests against ${(enrResults.libCite||GMTCITE)?`the built-in ${enrResults.lib||GMTname} library (${enrResults.libCite||GMTCITE})`:`a user-supplied GMT library`} with all retained genes as universe, BH-corrected.`:``}${heatClusters&&GMT?` Enrichment of k-means heatmap clusters uses the same test but is reported descriptively: the clusters are data-derived (selected from top DE or most-variable genes), so cluster-level FDR values should not be read as confirmatory hypothesis tests.`:``}${TRAITRES?` Association of gene expression with the sample trait ${TRAITRES.o.trait}${TRAITRES.o.transform!=="none"?` (${TRAITRES.D.trLab}-transformed)`:""} was tested with limma linear models (${traitModelText(TRAITRES).replace("log₂ expression","log₂-CPM")}; the trait standardized, effects reported per unit and per SD) and empirical Bayes moderation with an intensity trend (eBayes(trend = TRUE)) over ${TRAITRES.mode==="means"?`${TRAITRES.n} ${TRAITRES.o.block} means of ${TRAITRES.D.cols.length} samples: because the trait is constant within ${TRAITRES.o.block}, each ${TRAITRES.o.block} was summarized by the mean of its samples${TRAITRES.agg.withinG?", after removing the group effect estimated within blocks,":""} and the means were analysed as independent observations`:`${TRAITRES.n} samples${TRAITRES.blockMode==="dupcor"?`, with ${TRAITRES.o.block} as a random block: the intra-block correlation (${TRAITRES.rho.toFixed(3)}) was estimated by duplicateCorrelation and used in generalized least squares (lmFit with block and correlation; Smyth GK, Michaud J & Scott HS, Bioinformatics 21:2067, 2005)`:""}`}; BH-adjusted p-values. Influential observations were flagged by Cook's distance > 1 (Cook RD, Technometrics 19:15, 1977). `:``}${TRAITCAM?`Gene sets (${TRAITCAM.lib}, 5–500 genes) were tested against the trait coefficient by CAMERA with the inter-gene correlation estimated from the data (Wu D & Smyth GK, Nucleic Acids Res 40:e133, 2012). `:``}${TRAITMOD?`Module–trait relationships were tested as in WGCNA (Langfelder P & Horvath S, BMC Bioinformatics 9:559, 2008): the eigengene of each module (first principal component of its scaled genes) was tested in the same linear model, reported as the partial correlation t/√(t² + df), with BH correction over the module × trait matrix. `:``}${ANNO?` ${ACCEPTNAMES&&aliasCount(sessAliasesAll())? `Gene names in the expression matrix were used as given: ${acceptNamesNote(aliasCount(sessAliasesAll()), el("species").value)}, and each was treated as that human gene for cross-dataset matching, homology families and built-in gene-set libraries; these assignments rest on the provider's annotation, not on recorded orthology. ` : ``}Gene identifiers were mapped to ${({human:"official HGNC", mouse:"official MGI", rat:"official RGD", pig:"NCBI Gene"})[el("species").value]||"official"} symbols using ${ANNO.source} (${ANNO.name}; ${ANNO.n.toLocaleString()} mappings). Reference: ${ANNO.citation}.`:""}${IXRES?" "+ixMethodsText():""}`;
   el("methodstext").textContent=txt;
 }
 el("copymethods").addEventListener("click",()=>{
@@ -6996,7 +7160,7 @@ function refreshTab(t){
   else if(t==="gene")drawGene();
   else if(t==="de"){ drawDE(); ixRefreshUI(); }
   else if(t==="coexp")drawCoexp();
-  else if(t==="patterns"){drawPatterns(); drawTrajHeat();}
+  else if(t==="patterns"){ if(patState) patState.keepSel=true; drawPatterns(); }
   else if(t==="enrich")refreshEnrSrc();
   else if(t==="disco")drawDisco();
   else if(t==="heat")drawHeat();
@@ -9592,25 +9756,28 @@ function drawModuleOverview(){
      xaxis:{tickangle:45, tickfont:{size:8}}}, PL);
 }
 function drawTrajHeat(){
-  if(!NUMERIC){ el("p_trajheat").innerHTML='<div class="footer-note">Peak-time ordering needs a numeric (time/dose) design.</div>'; return; }
-  const gi=groupsIdx();
-  const gks=GROUPS.filter(g=>gi[g]&&gi[g].length>=1);
-  const LM=dispM();
-  // top variable genes, group means, z-score, order by argmax group
-  const varr=new Float64Array(nG);
-  const idx=S.map((s,i)=>i).filter(i=>included[i]);
-  for(let g=0;g<nG;g++){ let s1=0,s2=0; for(const j of idx){const v=LM[g*nS+j];s1+=v;s2+=v*v;} const m=s1/idx.length; varr[g]=s2/idx.length-m*m; }
-  const top=Array.from(varr.keys()).sort((a,b)=>varr[b]-varr[a]).slice(0,Math.min(500,nG));
-  const prof=top.map(g=>gks.map(gr=>{ let s=0; for(const j of gi[gr]) s+=LM[g*nS+j]; return s/gi[gr].length; }));
-  const z=prof.map(row=>{ const m=mean(row); const sd=Math.sqrt(row.reduce((a,v)=>a+(v-m)*(v-m),0)/(row.length-1))||1;
-    return row.map(v=>(v-m)/sd); });
-  const peak=z.map(row=>row.indexOf(Math.max(...row)));
-  const ord=Array.from(z.keys()).sort((a,b)=>peak[a]-peak[b] || z[b][peak[b]]-z[a][peak[a]]);
-  Plotly.react(el("p_trajheat"), [{z:ord.map(k2=>z[k2]), x:gks, y:ord.map(k2=>GENES[top[k2]].split(" (")[0]),
-    type:"heatmap", colorscale:CS_RDBU, zmid:0, colorbar:{title:"z",thickness:12}}],
-    {margin:{t:30,b:44,l:60,r:10}, height:520, font:{size:9},
-     title:{text:"Trajectory heatmap: top 500 variable genes ordered by peak group", font:{size:12}},
-     yaxis:{showticklabels:false, autorange:"reversed"}, xaxis:{title:FACTOR}}, PL);
+  // every clustered gene, in rows grouped by pattern (within a pattern, the genes with the largest range first); one
+  // column of equal width per group
+  const P=patState, div=el("p_trajheat"); if(!P){ div.innerHTML=""; return; }
+  const gi=groupsIdx(), gs=P.gs, LM=dispM(), lfc=el("patHV").value==="lfc";
+  const xl=gs.map(g=>NUMERIC&&isFinite(Number(g))? String(Number(g)) : String(g));
+  const z=P.rows.map(r=>{ const m=gs.map(d=>{ let t=0; for(const j of gi[d]) t+=LM[r.g*nS+j]; return t/gi[d].length; });
+    if(lfc) return m.map(v=>v-m[0]);
+    const mu=mean(m), sd=Math.sqrt(m.reduce((a,v)=>a+(v-mu)*(v-mu),0)/(m.length-1))||1; return m.map(v=>(v-mu)/sd); });
+  let lim=2; if(lfc){ const a=[]; z.forEach(r=>r.forEach(v=>a.push(Math.abs(v)))); a.sort((x,y)=>x-y); lim=Math.max(1, a[Math.floor(0.98*(a.length-1))]||1); }
+  const shapes=[], annos=[]; let at=0;
+  P.order.forEach((c,ci)=>{ const n=P.rows.filter(r=>r.ci===ci).length; if(!n) return; const col=patCol(ci);
+    shapes.push({type:"rect", xref:"paper", x0:-0.035, x1:-0.008, yref:"y", y0:at-0.5, y1:at+n-0.5, fillcolor:col, line:{width:0}});
+    if(at>0) shapes.push({type:"line", xref:"paper", x0:-0.035, x1:1, yref:"y", y0:at-0.5, y1:at-0.5, line:{color:"#ffffff", width:1.5}});
+    annos.push({xref:"paper", x:-0.042, xanchor:"right", yref:"y", y:at+(n-1)/2, text:`<b>P${ci+1}</b>`, showarrow:false, font:{size:10, color:col}});
+    at+=n; });
+  Plotly.react(div, [{z, x:xl, y:P.rows.map((_,i)=>i), text:P.rows.map(r=>gs.map(()=>geneTitle(r.g)+" · P"+(r.ci+1))), type:"heatmap", colorscale:CS_RDBU, zmid:0, zmin:-lim, zmax:lim,
+      hovertemplate:"%{text}<br>"+(NUMERIC? esc(FACTOR)+" " : "")+"%{x}: %{z:.2f}<extra></extra>", colorbar:{title:lfc? "log₂ change" : "z", thickness:12}}],
+    {margin:{t:30,b:44,l:46,r:10}, height:Math.max(420, (el("p_pat").clientHeight||420)), font:{size:10},
+     title:{text:`${P.rows.length.toLocaleString()} genes by pattern: ${lfc? "change from "+esc(P.labs[0])+" (log₂)" : "z-score of each gene's group means"}`, font:{size:12}},
+     shapes, annotations:annos,
+     yaxis:{showticklabels:false, autorange:"reversed", showgrid:false, zeroline:false, ticks:""}, xaxis:{type:"category", title:NUMERIC? FACTOR : ""}}, PL);
+  onPlotClick(div, ev=>{ const p=ev.points&&ev.points[0], r=p&&patState&&patState.rows[Math.round(p.y)]; if(r) jumpToGene(r.g); });
 }
 function drawScaleFree(){
   if(!HUBS||!HUBS.rows){ el("p_scalefree").innerHTML='<div class="footer-note">Run the hub-gene screen first.</div>'; return; }
@@ -12800,7 +12967,7 @@ function summaryHeatText(){
   return `Row-standardized expression (z-score) of ${genes}, ${ord}.`;
 }
 function summaryPanelDText(useEnr){
-  if(!useEnr) return `K-means clustering of per-group mean z-profiles of the ${el("patN").value} most variable genes${PATELBOW? PATELBOW.replace(" · ",", ") : ""}.`;
+  if(!useEnr) return patState? `${patState.what}; ${patState.kNote}. Each panel shows a pattern's centre and the middle half of its genes.` : "Expression patterns.";
   const R=enrResults, lib=R.lib? `; library: ${R.lib}` : "";
   if(R.mode==="gsea"){
     const noQ=R.rows.slice(0,15).every(r=>!isFinite(r.q));
@@ -12867,7 +13034,7 @@ function sessionState(){
     gene:curGene!==null?GENES[curGene]:null, compare:compareList.map(g=>GENES[g]),
     gmt:GMT?(GMTBUILTIN?{builtin:GMTBUILTIN}:{name:GMTname, sets:GMT}):null, enrMethod,
     anno:ANNO?(ANNO.builtin?{builtin:ANNO.builtin}:ANNO):null, species:el("species").value, acceptNames:ACCEPTNAMES, synNote:SYNNOTE,
-    pat:{N:el("patN").value, K:el("patK").value}, heatN:el("heatN").value, heat:{ord:el("heatord").value, K:el("heatK").value}, ix:{A1:el("ixA1").value, B1:el("ixB1").value, A2:el("ixA2").value, B2:el("ixB2").value, meth:el("ixmeth").value, fit:el("ixfit").value, fdr:el("ixfdr").value, lfc:el("ixlfc").value, cov:[...el("ixcov").querySelectorAll("input:checked")].map(x=>x.dataset.c)}, sig:{fam:el("sigfam").checked}, meta:{method:el("metamethod").value, hk:el("metahk").value, mink:el("metamink").value, fdr:el("metafdr").value, lfc:el("metalfc").value, pi:el("metapi").checked}};
+    pat:{N:el("patN").value, K:el("patK").value, sel:el("patSel").value, hv:el("patHV").value}, heatN:el("heatN").value, heat:{ord:el("heatord").value, K:el("heatK").value}, ix:{A1:el("ixA1").value, B1:el("ixB1").value, A2:el("ixA2").value, B2:el("ixB2").value, meth:el("ixmeth").value, fit:el("ixfit").value, fdr:el("ixfdr").value, lfc:el("ixlfc").value, cov:[...el("ixcov").querySelectorAll("input:checked")].map(x=>x.dataset.c)}, sig:{fam:el("sigfam").checked}, meta:{method:el("metamethod").value, hk:el("metahk").value, mink:el("metamink").value, fdr:el("metafdr").value, lfc:el("metalfc").value, pi:el("metapi").checked}};
 }
 el("savesess").addEventListener("click",()=>{
   saveBlob(new Blob([JSON.stringify(sessionState())],{type:"application/json"}), "rnaseq_session.json");
@@ -13036,7 +13203,7 @@ function applySession(ss){
   }
   enrMethod=ss.enrMethod||"ora";
   document.querySelectorAll("#enrmethod button").forEach(x=>x.classList.toggle("on",x.dataset.e===enrMethod)); setEnrMethodUI(); el("enrsrcwrap").style.display=enrMethod==="ora"?"inline":"none";
-  if(ss.pat){ el("patN").value=ss.pat.N; el("patK").value=ss.pat.K; }
+  if(ss.pat){ el("patN").value=ss.pat.N; el("patK").value=ss.pat.K; if(ss.pat.sel) el("patSel").value=ss.pat.sel; if(ss.pat.hv) el("patHV").value=ss.pat.hv; }
   if(ss.heatN) el("heatN").value=ss.heatN; if(ss.heat){ if(ss.heat.ord) el("heatord").value=ss.heat.ord; if(ss.heat.K) el("heatK").value=ss.heat.K; }
   const gi=nameToIdx[(ss.gene||"").toLowerCase()]; if(gi!==undefined) curGene=gi;
   compareList=(ss.compare||[]).map(n=>nameToIdx[n.toLowerCase()]).filter(i=>i!==undefined);
@@ -13075,8 +13242,13 @@ const TIPS={
   deexport:"Download the complete per-gene results table (means, log₂FC, p, FDR) as CSV.",
   deseq2script:"Download an R script, pre-filled with this contrast, that reproduces it in DESeq2 on your original files. Gives count-based negative-binomial results for comparison with the in-browser statistics.",
   cosearch:"Query gene for co-expression: Pearson r against every kept gene across the included samples.",
-  patN:"How many of the most variable genes to cluster.",
-  patK:"Number of patterns (clusters). 'auto (silhouette)' picks the k with the best mean silhouette width and reports the per-k scores. A best silhouette below ~0.3 means the profiles form a continuum rather than distinct clusters.",
+  patN:"How many genes to cluster, at most.",
+  patSel:"Which genes are clustered. Moderated F: the genes that differ between groups (FDR from the moderated F test below, at its FDR setting), those with the largest F first. Most variable: the genes with the largest variance over the included samples, which also admits genes that are only noisy.",
+  patK:"Number of patterns (clusters); 6 by default. 'auto (silhouette)' takes the k from 2 to 10 with the largest mean silhouette, which recovers clearly separate patterns but often answers 2 (up against down) on real time courses; the plot of k under the panels shows every k. A silhouette below about 0.3 means the profiles form a continuum rather than distinct clusters.",
+  patHV:"What the heatmap shows for each gene: its group means as z-scores (shape only), or the change of each group from the first group in log2 units (shape and size).",
+  patPick:"Show the genes of one pattern, or of all patterns. Clicking a pattern's panel does the same.",
+  patPC:"List protein-coding genes only (the patterns themselves are not changed).",
+  patenr:"Test the chosen pattern's genes for over-represented gene sets, against all the clustered genes as background.",
   gsinput:"Paste any gene list (symbols or IDs, any separator) to score it as a module: per-sample mean z-score across the set.",
   gsrun:"Compute the module score per sample and test it across groups by ANOVA.",
   enrsrc:"Which gene list to test: current DE hits (up/down/both), a k-means pattern cluster, or a pasted list.",

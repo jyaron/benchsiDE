@@ -183,3 +183,121 @@ test("a dataset keeps its colour across figures", async ({ page }) => {
   expect(r.renamed).toBe("#123456");
   expect(r.saved).toBe("#123456");
 });
+
+// PowerPoint stops drawing an SVG at a path that is closed twice ("ZZ"), which Plotly writes for filled closed outlines
+// such as the group hulls of the PCA plot: the figure arrived there as grid lines only.
+test("exported SVG has no path closed twice", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto(PAGE);
+  await page.evaluate(([m, d]) => {
+    document.getElementById("normsel").value = "tmm"; document.getElementById("fmode").value = "fbe";
+    loadFromText(m, d); GROUPTYPE = "auto"; analyzeNow();
+  }, [read("demo/GSE63310_counts.tsv"), read("demo/GSE63310_design.tsv")]);
+  await page.waitForFunction(() => document.querySelector("#p_pca .main-svg"), null, { timeout: 30000 });
+  const r = await page.evaluate(async () => {
+    const dec = (u) => decodeURIComponent(u.slice(u.indexOf(",") + 1)), twice = (s) => (s.match(/\sd="[^"]*[Zz]\s*[Zz][^"]*"/g) || []).length;
+    const g = el("p_pca"), fig = { data: [{ x: [0, 1, 1, 0, 0], y: [0, 0, 1, 1, 0], fill: "toself", mode: "lines", line: { shape: "spline", smoothing: 1.3 } }], layout: { width: 300, height: 200 } };
+    el("expsize").value = "mm114"; EXPCFG.pt = 8; const P = printSpec(g);
+    return { rawFill: twice(dec(await _pltoImage(fig, { format: "svg", width: 300, height: 200 }))), fill: twice(dec(await Plotly.toImage(fig, { format: "svg", width: 300, height: 200 }))),
+      shown: twice(dec(await Plotly.toImage(g, { format: "svg", width: 700, height: 400 }))), print: twice(dec(await Plotly.toImage(P.figure, { format: "svg", width: P.W, height: P.H }))),
+      text: svgTidy('<text d="x">ZZZ3</text><path d="M0,0L1,1ZZ"/>') };
+  });
+  expect(r.rawFill).toBeGreaterThan(0);   // Plotly still writes it: the tidy step is needed
+  expect(r.fill).toBe(0); expect(r.shown).toBe(0); expect(r.print).toBe(0);
+  expect(r.text).toBe('<text d="x">ZZZ3</text><path d="M0,0L1,1Z"/>');
+});
+
+// Plotly does not count the labels of points when it sets an axis range, so the name of a sample near the edge of the
+// PCA plot was cut off at the edge of the plot area. The ranges are fitted to the labels at the size the figure is drawn.
+test("PCA sample labels stay inside the plot", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto(PAGE);
+  await page.evaluate(([m, d]) => {
+    const rows = m.split(/\r?\n/), h = rows[0].split("\t"), nm = ["intact_MB_1", "intact_FB_2", "M1_3", "F1_4", "M2_5", "F2_6", "M3_7", "F3_8", "M4_9"], map = {};
+    h.slice(1).forEach((x, i) => { map[x] = nm[i] || x; });
+    rows[0] = h.map((x, i) => (i ? map[x] : x)).join("\t");
+    const dd = d.split(/\r?\n/).map((r, i) => { if (!i) return r; const c = r.split("\t"); if (map[c[0]]) c[0] = map[c[0]]; return c.join("\t"); }).join("\n");
+    document.getElementById("normsel").value = "tmm"; document.getElementById("fmode").value = "fbe";
+    loadFromText(rows.join("\n"), dd); GROUPTYPE = "auto"; analyzeNow();
+  }, [read("demo/GSE63310_counts.tsv"), read("demo/GSE63310_design.tsv")]);
+  await page.waitForFunction(() => document.querySelector("#p_pca .main-svg"), null, { timeout: 30000 });
+  const outside = (sel) => page.evaluate((sel) => { const g = document.querySelector(sel), bg = g.querySelector("rect.nsewdrag").getBoundingClientRect();
+    return [...g.querySelectorAll(".textpoint text")].filter((t) => { const b = t.getBoundingClientRect(); return b.left < bg.left - 0.5 || b.right > bg.right + 0.5 || b.top < bg.top - 0.5 || b.bottom > bg.bottom + 0.5; }).map((t) => t.textContent); }, sel);
+  expect(await page.evaluate(() => document.querySelectorAll("#p_pca .textpoint text").length)).toBe(9);
+  expect(await outside("#p_pca")).toEqual([]);
+  // at a narrower window, and at the print sizes (drawn in a scratch element at the exported size)
+  await page.setViewportSize({ width: 700, height: 900 }); await page.waitForTimeout(600);
+  expect(await outside("#p_pca")).toEqual([]);
+  for (const size of ["mm85", "mm114"]) {
+    await page.evaluate(async (size) => { el("expsize").value = size; EXPCFG.pt = 8; const P = printSpec(el("p_pca"));
+      let s = document.getElementById("pca_print_probe"); if (!s) { s = document.createElement("div"); s.id = "pca_print_probe"; document.body.appendChild(s); }
+      s.style.cssText = `width:${P.W}px;height:${P.H}px`; await _plreact(s, P.figure.data, P.figure.layout, { staticPlot: false }); }, size);
+    expect(await outside("#pca_print_probe"), size).toEqual([]);
+  }
+  // zooming is still a view the user set: it is kept in the export
+  const z = await page.evaluate(async () => { const g = el("p_pca"); await Plotly.relayout(g, { "xaxis.range": [-10, 10], "xaxis.autorange": false }); el("expsize").value = "mm114"; return printSpec(g).figure.layout.xaxis.range; });
+  expect(z).toEqual([-10, 10]);
+});
+
+// Group Patterns: the genes that differ between groups are clustered by the shape of their profile; one panel per
+// pattern, a heatmap grouped by pattern with a column of equal width per group, and a sortable table of the genes.
+test("group patterns: panels, grouped heatmap and gene table", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto(PAGE);
+  await page.evaluate(([m, d]) => {
+    // the demo's three groups as a time course typed the way a sorted design file has it: 0, 02, 04
+    const dd = d.split(/\r?\n/).map((r, i) => { const c = r.split("\t"); if (!i) { c[1] = "Day"; return c.join("\t"); } if (c.length > 1) c[1] = ({ Basal: "0", LP: "02", ML: "04" })[c[1]] || c[1]; return c.join("\t"); }).join("\n");
+    document.getElementById("normsel").value = "tmm"; document.getElementById("fmode").value = "fbe";
+    loadFromText(m, dd); GROUPTYPE = "auto"; analyzeNow(); switchTab("patterns");
+  }, [read("demo/GSE63310_counts.tsv"), read("demo/GSE63310_design.tsv")]);
+  await page.waitForFunction(() => document.querySelector("#p_pat .main-svg") && document.querySelector("#p_trajheat .main-svg"), null, { timeout: 60000 });
+  const r = await page.evaluate(() => {
+    const P = patState, pat = el("p_pat"), heat = el("p_trajheat"), o = {};
+    o.numeric = NUMERIC; o.how = P.how; o.k = P.order.length; o.groups = P.gs.length;
+    o.counts = P.order.map((c) => P.cnt[c]); o.rows = P.rows.length; o.desc = P.desc.slice();
+    o.allSig = P.top.every((g) => MODF.q[g] <= 0.05);
+    o.panels = pat.layout.annotations.length; o.traces = pat.data.length; o.ticks = pat.layout.xaxis.ticktext.slice();
+    o.heatX = heat.data[0].x.slice(); o.heatType = heat.layout.xaxis.type; o.heatRows = heat.data[0].z.length; o.strips = heat.layout.shapes.filter((s) => s.type === "rect").length;
+    o.blocks = heat.layout.shapes.filter((s) => s.type === "rect").map((s) => Math.round(s.y1 - s.y0));
+    o.elbowDrawn = !!el("p_patelbow").querySelector(".main-svg"); o.enrOff = el("patenr").disabled;
+    o.listed = document.querySelectorAll("#patlist tr.clickable").length;
+    const fdr = () => [...document.querySelectorAll("#patlist tr.clickable")].slice(0, 20).map((t) => +t.children[6].textContent);
+    o.fdrAsc = fdr().every((v, i, a) => !i || a[i - 1] <= v);
+    // one pattern: by its panel
+    showPatCluster(1);
+    o.sel = { hdr: el("patlisthdr").textContent, pick: el("patPick").value, n: document.querySelectorAll("#patlist tr.clickable").length, enrOff: el("patenr").disabled, framed: pat.layout.shapes.length,
+      onlyP2: [...document.querySelectorAll("#patlist tr.clickable")].every((t) => t.children[1].textContent === "P2") };
+    // sort by range, largest first
+    document.querySelector('#patlist th.patsort[data-k="range"]').click();
+    const rg = [...document.querySelectorAll("#patlist tr.clickable")].slice(0, 20).map((t) => +t.children[4].textContent);
+    o.rangeDesc = rg.every((v, i, a) => !i || a[i - 1] >= v);
+    // change from the first group
+    el("patHV").value = "lfc"; el("patHV").dispatchEvent(new Event("change"));
+    o.lfcFirstCol = heat.data[0].z.every((row) => row[0] === 0); o.lfcTitle = heat.layout.title.text;
+    // auto is the largest mean silhouette, as before; then a chosen k, and the plot of k on request
+    el("patK").value = "auto"; el("patK").dispatchEvent(new Event("change")); o.auto = [patState.order.length, autoK(patState.profiles).k]; o.autoNote = el("patinfo").textContent;
+    el("patK").value = "5"; el("patK").dispatchEvent(new Event("change")); o.k5 = patState.order.length;
+    el("patkdet").open = true; el("patkdet").dispatchEvent(new Event("toggle")); o.elbowAfter = !!el("p_patelbow").querySelector(".main-svg");
+    // the pattern is offered to the enrichment tab with its description
+    refreshEnrSrc(); o.enrSrc = [...el("enrsrc").options].filter((x) => /^pat/.test(x.value)).map((x) => x.textContent);
+    o.session = sessionState().pat;
+    return o;
+  });
+  expect(r.numeric).toBe(true);
+  expect(r.how).toBe("f"); expect(r.allSig).toBe(true); expect(r.rows).toBe(1000);
+  expect(r.k).toBe(6);                                      // the default is a fixed k; "auto" is the silhouette rule
+  expect(r.counts.reduce((a, b) => a + b, 0)).toBe(1000);
+  expect(r.panels).toBe(r.k); expect(r.traces).toBe(2 * r.k);
+  expect(r.ticks).toEqual(["0", "2", "4"]);                 // numbers, not the labels as typed
+  expect(r.heatX).toEqual(["0", "2", "4"]); expect(r.heatType).toBe("category"); expect(r.heatRows).toBe(1000);
+  expect(r.strips).toBe(r.k); expect(r.blocks).toEqual(r.counts);
+  r.desc.forEach((d) => expect(d).toMatch(/Day \d/));
+  expect(r.elbowDrawn).toBe(false); expect(r.enrOff).toBe(true); expect(r.listed).toBe(300); expect(r.fdrAsc).toBe(true);
+  expect(r.sel.pick).toBe("1"); expect(r.sel.hdr).toMatch(/^Pattern P2: /); expect(r.sel.n).toBe(Math.min(300, r.counts[1])); expect(r.sel.enrOff).toBe(false); expect(r.sel.framed).toBe(1); expect(r.sel.onlyP2).toBe(true);
+  expect(r.rangeDesc).toBe(true);
+  expect(r.lfcFirstCol).toBe(true); expect(r.lfcTitle).toMatch(/change from Day 0/);
+  expect(r.auto[0]).toBe(r.auto[1]); expect(r.autoNote).toMatch(/largest mean silhouette/);
+  expect(r.k5).toBe(5); expect(r.elbowAfter).toBe(true);
+  expect(r.enrSrc.length).toBe(5); r.enrSrc.forEach((t) => expect(t).toMatch(/^Pattern P\d: .+ \(\d+ genes\)$/));
+  expect(r.session).toMatchObject({ K: "5", sel: "f", hv: "lfc" });
+});

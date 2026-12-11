@@ -776,7 +776,8 @@ def kmeans_k():
   const last=id=>plotlyCalls.filter(x=>x.id===id).pop(), out={};
   switchTab("heat"); __drain(); el("heatN").value="100"; el("heatord").value="kmeans"; el("heatK").value="5"; drawHeat();
   const he=last("p_heatelbow"); out.heat={nC:new Set(heatClusters.map(r=>r.cluster)).size, wrap:el("heatkwrap").style.display, wcss:he.traces[0].y, xr:he.layout.xaxis.range, yr:he.layout.yaxis.range, vline:he.layout.shapes[0].x0};
-  switchTab("patterns"); __drain(); el("patK").value="auto"; drawPatterns(); out.autoK=patState.order.length; out.autoSil=autoK(patState.profiles).k;
+  el("patkdet").open=true;   // the plot of k is drawn while its section is open
+  switchTab("patterns"); __drain(); el("patK").value="auto"; drawPatterns(); out.autoK=patState.order.length; out.autoSil=autoK(patState.profiles).k; out.how=patState.how;
   el("patK").value="8"; drawPatterns(); const pe=last("p_patelbow");
   out.pat={k:patState.order.length, asg:Array.from(patState.km.asg), P:patState.profiles, wcss:pe.traces[0].y, sil:pe.traces[1].y, silk:pe.traces[1].x, names:pe.traces.map(t=>t.name), sheet:plotToSheets(pe.traces, pe.layout).sheets[0].rows[0]};
   el("heatord").value="hier"; drawHeat(); out.hier=[el("heatkwrap").style.display, el("p_heatelbow").style.display];
@@ -794,7 +795,7 @@ def kmeans_k():
         sil.append((bi - ai) / max(ai, bi))
     s_ind = float(np.mean(sil)); s_app = r["pat"]["sil"][r["pat"]["silk"].index(8)]
     res = {"heat_k": r["heat"]["nC"], "pat_k": r["pat"]["k"], "wcss_rel": abs(r["pat"]["wcss"][7] - w) / w, "sil_diff": abs(s_app - s_ind),
-           "autoK": [r["autoK"], r["autoSil"]], "origin": [r["heat"]["xr"][0], r["heat"]["yr"][0]], "hier": r["hier"], "sheet": r["pat"]["sheet"]}
+           "autoK": [r["autoK"], r["autoSil"]], "genes": r["how"], "origin": [r["heat"]["xr"][0], r["heat"]["yr"][0]], "hier": r["hier"], "sheet": r["pat"]["sheet"]}
     ok = (r["heat"]["nC"] == 5 and r["heat"]["vline"] == 5 and r["heat"]["wrap"] == "inline" and r["pat"]["k"] == 8 and res["wcss_rel"] < 1e-9
           and res["sil_diff"] < 1e-6 and r["autoK"] == r["autoSil"] and res["origin"] == [0, 0] and r["hier"] == ["none", "none"]
           and all(np.diff(r["pat"]["wcss"]) <= 1e-9) and "mean silhouette" in res["sheet"] and "within-cluster sum of squares" in res["sheet"])
