@@ -195,7 +195,9 @@ The MGI, RGD, HGNC, NCBI Gene and Ensembl data are provided as is, without warra
       <span id="fpptwrap">type <select id="fppt"><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>12</option></select> pt</span>
       <span id="fpcustwrap"><input type="number" id="fpw" min="20" max="400" step="1" style="width:58px" title="Width in millimetres"> &times; <input type="number" id="fph" min="20" max="400" step="1" placeholder="auto" style="width:58px" title="Height in millimetres; leave empty for an automatic height"> mm</span></span>
     <span id="fpfmtwrap">format <select id="fpfmt"><option value="svg">SVG (vector, for publication)</option><option value="png">PNG (raster)</option></select></span>
-    file name <input type="text" id="fpname"> <button class="act" id="fpsave">Save</button> <button class="act ghost" id="fpcancel">Close</button>
+    file name <input type="text" id="fpname">
+    <label id="fpcapwrap" style="white-space:nowrap;display:none" title="Also save a text file with a draft caption for this figure: what it shows, the data and settings it was drawn from, and the notes shown with it."><input type="checkbox" id="fpcap" checked> caption file</label>
+    <button class="act" id="fpsave">Save</button> <button class="act ghost" id="fpcancel">Close</button>
     <span id="fpnote" class="footer-note"></span></div>
 </div></div>
 <header>
@@ -1826,7 +1828,7 @@ function figPreview(o){
     const base=String(o.filename||"figure").replace(/\.(png|svg)$/i,"");
     let fmt=fmts.includes(o.format)? o.format : fmts[0];
     const save=(url, f, name)=>{ const a=document.createElement("a"); a.href=url; a.download=name.replace(/\.(png|svg)$/i,"")+"."+f; a.style.display="none"; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(), 60000); };
-    if(!el("figprevon")||!el("figprevon").checked){ try{ save(await o.render(fmt), fmt, base); resolve(true); }catch(e){ resolve(false); } return; }
+    if(!el("figprevon")||!el("figprevon").checked){ try{ save(await o.render(fmt), fmt, base); if(o.caption&&EXPCFG.cap!==false) saveCaption(o.caption, base); resolve(true); }catch(e){ resolve(false); } return; }
     const dimTxt=()=>typeof o.dims==="function"? o.dims(fmt) : (o.dims||"");
     const show=async()=>{ el("fpnote").textContent="rendering…"; try{ FPSTATE.url=await o.render(fmt); el("fpimg").src=FPSTATE.url; el("fpnote").textContent=o.note||""; }catch(e){ el("fpnote").textContent="Could not render: "+e; } el("fpdim").textContent=dimTxt(); };
     FPSTATE={url:null, done:(ok)=>{ el("figprev").style.display="none"; el("fpimg").src=""; document.removeEventListener("keydown", FPSTATE.key); const r=FPSTATE; FPSTATE=null; resolve(ok); return r; }};
@@ -1842,7 +1844,9 @@ function figPreview(o){
     el("fpname").value=base;
     el("fpfmtwrap").style.display= fmts.length>1? "" : "none";
     el("fpfmt").value=fmt; el("fpfmt").onchange=()=>{ fmt=el("fpfmt").value; show(); };
-    el("fpsave").onclick=()=>{ if(!FPSTATE||!FPSTATE.url) return; const u=FPSTATE.url, nm=el("fpname").value.trim()||base; FPSTATE.done(true); save(u, fmt, nm); };
+    el("fpcapwrap").style.display= o.caption? "" : "none"; el("fpcap").checked=EXPCFG.cap!==false; el("fpcap").onchange=()=>{ EXPCFG.cap=el("fpcap").checked; };
+    el("fpsave").onclick=()=>{ if(!FPSTATE||!FPSTATE.url) return; const u=FPSTATE.url, nm=el("fpname").value.trim()||base; FPSTATE.done(true); save(u, fmt, nm);
+      if(o.caption&&EXPCFG.cap!==false) saveCaption(o.caption, nm); };
     el("fpcancel").onclick=el("fpclose").onclick=()=>FPSTATE&&FPSTATE.done(false);
     el("figprev").onclick=e=>{ if(e.target===el("figprev")) FPSTATE&&FPSTATE.done(false); };
     el("figprev").style.display="flex";
@@ -1854,7 +1858,7 @@ function figPreview(o){
    lays the figure out again at its size on the page (millimetres) with the type in points, so the proportions of
    type, markers and plot are those of the printed panel: 1 CSS px = 1/96 in, so W mm = W*96/25.4 px and
    t pt = t*96/72 px. SVG files state their size in mm; PNG files carry their resolution (pHYs). */
-let EXPCFG={pt:8, dpi:300, w:85, h:0};
+let EXPCFG={pt:8, dpi:300, w:85, h:0, cap:true};
 const PXMM=96/25.4;
 function expMode(){
   const v=el("expsize").value||"";
@@ -1919,7 +1923,9 @@ function printSpec(gd){
     if(R){ GUARDK=k; try{ layoutGuard({clientWidth:W, clientHeight:H, id:gd.id, style:{}}, R.traces, lay); labelFitGuard({clientWidth:W, clientHeight:H}, R.traces, lay); }catch(e){} finally{ GUARDK=null; } }
     // Plotly anchors the last line of a title pinned to the top of the container, so the lines above it need the room
     if(wrappedTitle&&lay.title.yref==="container"&&lay.title.yanchor==="top"){ const ts=(lay.title.font&&lay.title.font.size)||fpx*1.15;
-      lay.title=Object.assign({}, lay.title, {pad:Object.assign({}, lay.title.pad, {t:((lay.title.pad&&lay.title.pad.t)||0)+(lay.title.text.split("<br>").length-1)*ts*1.3})}); }
+      const nl=lay.title.text.split("<br>").length;
+      lay.title=Object.assign({}, lay.title, {pad:Object.assign({}, lay.title.pad, {t:((lay.title.pad&&lay.title.pad.t)||0)+(nl-1)*ts*1.3})});
+      const add=Math.ceil(nl*ts*0.2+(nl-1)*ts*0.3); lay.margin.t+=add; if(lay.height) lay.height+=add; }
     return lay;
   };
   const tr0=R? R.traces : (gd.data||[]);
@@ -1944,7 +1950,16 @@ function printSpec(gd){
     const hmm= C.kind==="custom"&&+EXPCFG.h>0? Math.min(400, Math.max(20, +EXPCFG.h)) : 0;
     H= hmm? Math.round(hmm*PXMM) : hExp>0? Math.ceil(hExp) : hExp<0? Math.round(Math.min(W*1.6, Math.max(W*0.5, -hExp*W))) : Math.round(W*0.75);
     lay=build(W, H);
-    if(!hmm) H=Math.max(H, Math.ceil(lay.height||0));
+    // A drawing with one scale for both axes (networks, Venn diagrams) fills the width only when the plot area has
+    // the proportions of its ranges; with the proportions of the screen panel it sat small in a tall, empty figure.
+    const eqAx=Object.keys(lay).find(a=>/^[xy]axis\d*$/.test(a)&&lay[a]&&lay[a].scaleanchor);
+    if(!hmm&&eqAx){ const xr=lay.xaxis&&lay.xaxis.range, yr=lay.yaxis&&lay.yaxis.range;
+      const ratio=(Array.isArray(xr)&&Array.isArray(yr)&&xr[1]!==xr[0])? Math.abs((yr[1]-yr[0])/(xr[1]-xr[0])) : 1;
+      const cbw=tr0.some(t=>t&&((t.colorbar&&t.showscale!==false&&/^(heatmap|contour)/.test(t.type||""))||(t.marker&&t.marker.showscale)))? fpx*5.2 : 0;
+      H=Math.ceil(lay.margin.t+lay.margin.b+Math.max(20*PXMM, (W-lay.margin.l-lay.margin.r-cbw)*Math.min(2, Math.max(0.4, ratio))));
+      lay=build(W, H); H=Math.ceil(lay.height||H);
+      tr.forEach(t=>{ if(t&&/text/.test(t.mode||"")) t.cliponaxis=false; }); }
+    else if(!hmm) H=Math.max(H, Math.ceil(lay.height||0));
     // the margins never leave less than 20 mm of plot
     const minP=20*PXMM; if(!hmm&&H-lay.margin.t-lay.margin.b<minP) H=Math.ceil(lay.margin.t+lay.margin.b+minP);
     const ex=brk(H-lay.margin.t-lay.margin.b, !hmm); if(!hmm) H=Math.ceil(H+ex);
@@ -1972,6 +1987,21 @@ function printSpec(gd){
   const km=k*Math.min(1, Math.max(0.65, Math.sqrt(W/((gd.clientWidth||gd.offsetWidth||900)))));
   dimWalk(tr, k, k/FS, "", km);
   (gd.data||[]).forEach((t,i)=>{ if(tr[i]&&t&&t.visible!==undefined) tr[i].visible=t.visible; });
+  // Colour bars at print size: on screen a colour bar runs the height of the plot and is 30 px wide unless the figure
+  // says otherwise, which on an 85 mm panel is a third of the figure. In a print-size export a bar is one line of type
+  // wide and at most 12 lines long (32 mm at 8 pt), and its title and tick labels are in the base size.
+  { const plotH=Math.max(1, H-lay.margin.t-lay.margin.b);
+    const fix=cb=>{ if(!cb||typeof cb!=="object") return;
+      cb.thickness=Math.min(cb.thickness>0? cb.thickness : 30*k, fpx*1.05);
+      const frac= cb.lenmode==="pixels"? (cb.len||plotH)/plotH : (cb.len===undefined? 1 : cb.len), want=Math.min(frac*plotH, fpx*12);
+      if(want<frac*plotH-0.5&&cb.orientation!=="h"){ cb.lenmode="pixels"; cb.len=Math.round(want); cb.y=1; cb.yanchor="top"; }   // a short bar sits at the top of the plot
+      cb.xpad=Math.min(cb.xpad===undefined? 10 : cb.xpad, 6*k); if(cb.ypad===undefined) cb.ypad=0;
+      if(typeof cb.title==="string") cb.title={text:cb.title};
+      if(cb.title) cb.title.font=Object.assign({}, cb.title.font, {size:fpx});
+      cb.tickfont=Object.assign({}, cb.tickfont, {size:fpx*0.9}); };
+    tr.forEach(t=>{ if(!t) return; if(t.colorbar||(/^(heatmap|contour|histogram2d)/.test(t.type||"")&&t.showscale!==false)){ t.colorbar=t.colorbar||{}; fix(t.colorbar); }
+      if(t.marker&&(t.marker.colorbar||t.marker.showscale)){ t.marker.colorbar=t.marker.colorbar||{}; fix(t.marker.colorbar); } });
+    Object.keys(lay).forEach(a=>{ if(/^coloraxis\d*$/.test(a)&&lay[a]&&lay[a].showscale!==false){ lay[a].colorbar=lay[a].colorbar||{}; fix(lay[a].colorbar); } }); }
   if(TH_ON){ tr=thWalk(tr,""); lay=thWalk(lay,""); }
   const r1=x=>Math.round(x/PXMM*10)/10;
   return {figure:{data:tr, layout:lay}, W, H, wmm:r1(W), hmm:r1(H), pt:EXPCFG.pt, k, fitted, slots};
@@ -2009,7 +2039,7 @@ function figPreviewPlot(gd){
   const name=(String(ttl).replace(/<[^>]+>/g,"").trim()||gd.id.replace(/^p_/,"")||"benchside_plot").replace(/[^\w\-.]+/g,"_").slice(0,80);
   const shown=()=>{ const C=expMode(); return {w:C.mode==="px"? C.w : (gd.offsetWidth||900), h:C.mode==="px"? C.h : (gd.offsetHeight||480), C}; };
   let last=null;
-  return figPreview({title:"Save figure", filename:name, formats:["svg","png"], format:(PL.toImageButtonOptions||{}).format||"svg", sizeCtl:true,
+  return figPreview({title:"Save figure", filename:name, formats:["svg","png"], format:(PL.toImageButtonOptions||{}).format||"svg", sizeCtl:true, caption:()=>plotCaption(gd),
     dims:f=>{ const C=expMode();
       if(C.mode==="print"&&last) return `${last.wmm} × ${last.hmm} mm, ${last.pt} pt type${last.fitted? `, fitted to ${last.slots} positions` : ""}${last.hmm>240? "; taller than a page: use fewer rows, a smaller type size or a custom height" : ""}${f==="png"? ` (${Math.round(last.W*EXPCFG.dpi/96)} × ${Math.round(last.H*EXPCFG.dpi/96)} px at ${EXPCFG.dpi} dpi)` : ""}`;
       const d=shown(); return `${d.w} × ${d.h} px${C.mode==="px"? " (screen proportions)" : " (as shown on screen)"}`; },
@@ -2018,6 +2048,67 @@ function figPreviewPlot(gd){
       const P=printSpec(gd); last=P;
       const url=await Plotly.toImage(P.figure, {format:f, width:P.W, height:P.H, scale:f==="png"? EXPCFG.dpi/96 : 1});
       return f==="png"? bytesDataUrl(pngWithDPI(dataUrlBytes(url), EXPCFG.dpi), "image/png") : svgUrlWithMM(url, P.wmm, P.hmm, P.W, P.H); }});
+}
+/* ================= captions =================
+   Every figure saved from a plot's camera button can be saved with a caption file (<name>_caption.txt): a draft of
+   what the figure shows, written from the figure as drawn (title, axes, legend, colour scale), from the data and
+   settings in use, and from the notes the application shows with that figure. The composed figures (summary figure,
+   gene panel, module heatmap) write their own, fuller captions. */
+function saveCaption(cap, name){ try{ const t=typeof cap==="function"? cap() : cap; if(t) setTimeout(()=>downloadText(t, String(name).replace(/\.(png|svg)$/i,"")+"_caption.txt"), 350); }catch(e){} }
+const capPlain=t=>String(t===undefined||t===null? "" : (typeof t==="object"? (t.text||"") : t)).replace(/<br\s*\/?>/gi," ").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/\s+/g," ").trim();
+// sentences for the figures whose content is set by controls rather than read off the figure
+const CAPSPEC={
+  p_pca:()=>`Principal component analysis of the ${Math.min(2000,nG).toLocaleString()} most variable genes (log₂ scale, gene-centred); each point is a sample, and shaded regions outline the sample groups.`,
+  p_volcano:()=>capDE(), p_ma:()=>capDE(),
+  p_heat:()=>{ try{ return summaryHeatText(); }catch(e){ return ""; } },
+  p_pat:()=>{ try{ return summaryPanelDText(false); }catch(e){ return ""; } },
+  p_trajheat:()=> patState? `Heatmap of the clustered genes, in rows grouped by pattern (${patState.what.charAt(0).toLowerCase()+patState.what.slice(1)}); one column per group; colour: ${el("patHV").value==="lfc"? `change of each group mean from ${patState.labs[0]} (log₂)` : "z-score of each gene's group means"}.` : "",
+  p_enrlolli:()=>{ try{ return summaryUsesEnr()? summaryPanelDText(true) : ""; }catch(e){ return ""; } }
+};
+function capDE(){
+  const res=(deCache&&!deCache.err)? deCache : null; if(!res) return "";
+  const fdr=parseFloat(el("selFDR").value), thr=Math.abs(parseFloat(el("fcthr").value))||0; let nUp=0, nDn=0;
+  for(let g=0;g<nG;g++) if(res.q[g]<=fdr&&Math.abs(res.lfc[g])>=thr){ if(res.lfc[g]>0) nUp++; else nDn++; }
+  return `Differential expression, ${el("selB").value} vs ${el("selA").value} (${deRuleText(el("selFDR").value, el("fcthr").value)}; Benjamini–Hochberg correction): ${nUp.toLocaleString()} genes up and ${nDn.toLocaleString()} down.`;
+}
+const CAPNAME={p_volcano:"Volcano plot", p_ma:"MA plot", p_heat:"Heatmap", p_gene:"Expression of", p_pca:"Principal component analysis", p_mds:"Multidimensional scaling", p_phist:"p-value histogram"};
+function plotCaption(gd){
+  const L=gd.layout||{}, D=gd.data||[], card=gd.closest? gd.closest(".card") : null, pane=gd.closest? gd.closest(".tabpane") : null;
+  const t0=capPlain(L.title), h3=capPlain(card&&card.querySelector("h3")&&card.querySelector("h3").childNodes[0]&&card.querySelector("h3").childNodes[0].textContent), nm=CAPNAME[gd.id];
+  const title= nm? (t0&&gd.id!=="p_pca"? nm+(/ of$/.test(nm)? " " : ": ")+t0 : nm) : (t0||h3||gd.id.replace(/^p_/,""));
+  const out=[`Figure X. ${title.replace(/[.:;,\s]+$/,"")}.`];
+  let spec=""; try{ spec=CAPSPEC[gd.id]? CAPSPEC[gd.id]() : ""; }catch(e){}
+  if(spec) out.push(spec);
+  // what is drawn, read from the figure
+  const ax=[]; Object.keys(L).filter(a=>/^[xy]axis\d*$/.test(a)).sort().forEach(a=>{ const t=capPlain(L[a]&&L[a].title); if(t&&!ax.some(x=>x[1]===t)) ax.push([a[0], t]); });
+  const xs=ax.filter(a=>a[0]==="x").map(a=>a[1]), ys=ax.filter(a=>a[0]==="y").map(a=>a[1]);
+  if(xs.length||ys.length) out.push(`${xs.length? "Horizontal axis: "+xs.join("; ")+"." : ""}${xs.length&&ys.length? " " : ""}${ys.length? "Vertical axis: "+ys.join("; ")+"." : ""}`);
+  const leg=[]; if(L.showlegend!==false) D.forEach(t=>{ const n=capPlain(t&&t.name); if(n&&t.showlegend!==false&&t.visible!==false&&t.visible!=="legendonly"&&!leg.includes(n)) leg.push(n); });
+  if(leg.length>=2) out.push(`Legend: ${leg.slice(0,14).join("; ")}${leg.length>14? `; and ${leg.length-14} more` : ""}.`);
+  const cbs=[]; D.forEach(t=>{ [t&&t.colorbar, t&&t.marker&&t.marker.colorbar].forEach(c=>{ const n=capPlain(c&&c.title); if(n&&!cbs.includes(n)) cbs.push(n); }); });
+  if(cbs.length) out.push(`Colour scale: ${cbs.join("; ")}.`);
+  if(D.some(t=>t&&((t.error_x&&t.error_x.visible!==false&&t.error_x.array)||(t.error_y&&t.error_y.visible!==false&&t.error_y.array)))&&!/error bars|±|95% CI|confidence/i.test(out.join(" ")+" "+title)) out.push("Error bars are as described in the notes below.");
+  if(isFlipped(gd.id)) out.push("Drawn with the axes exchanged.");
+  // the notes shown with the figure (interface instructions are left out)
+  // only the notes the application writes for this figure: elements with an id (static help text has none), beside
+  // the plot or one level above it, and not in a part of the card that holds another plot
+  const notes=[];
+  if(card&&!spec){ const ok=e=>e.id&&e.offsetParent!==null&&!e.closest(".controls")&&!e.closest("summary")&&!e.closest(".js-plotly-plot")&&!e.querySelector(".js-plotly-plot")&&!e.querySelector("table")&&!/^(INPUT|SELECT|BUTTON|TEXTAREA|TABLE|LABEL)$/.test(e.tagName);
+    const sel=".footer-note, .note, .warnchip, [id$='note'], [id$='info'], [id$='text']";
+    // the notes that follow the plot, up to the next plot of the card, and one directly above it
+    const plots=[...card.querySelectorAll(".js-plotly-plot")], next=plots[plots.indexOf(gd)+1]||null, FOL=Node.DOCUMENT_POSITION_FOLLOWING;
+    const cand=[...card.querySelectorAll(sel)].filter(e=>ok(e)&&(((gd.compareDocumentPosition(e)&FOL)&&(!next||(e.compareDocumentPosition(next)&FOL)))||e===gd.previousElementSibling||e===(gd.parentElement&&gd.parentElement.previousElementSibling)));
+    cand.filter(e=>!cand.some(o=>o!==e&&o.contains(e))).forEach(e=>{
+      capPlain(e.textContent).split(/(?<=[.!?])\s+(?=[A-Z("⚠])/).forEach(sn=>{ sn=sn.trim();
+        if(sn.length<25||/↗/.test(sn)||/^(Click|Drag|Hover|Choose|Select|Press|Open|Tick|Type|Paste|Set|Use the|Double-click|Scroll|To |Tip:)\b/i.test(sn)||/\bclick\b|\bdrag\b|mode bar|button\b|recomputed live/i.test(sn)) return;
+        if(!notes.includes(sn)&&!out.some(o=>o.includes(sn))) notes.push(sn); }); }); }
+  let nt=""; for(const sn of notes){ if(nt.length+sn.length>1400) break; nt+=(nt? " " : "")+sn; }
+  // the data and settings
+  const nInc=included.filter(Boolean).length, inDE=pane&&pane.id==="pane-de"&&!CAPSPEC[gd.id];
+  const dataLine=`Data: ${(pending&&pending.matrixName)||"the dataset"} (${nG.toLocaleString()} genes after filtering, ${nInc} of ${nS} samples; grouped by ${FACTOR}${NUMERIC? ", numeric" : ""}).`+
+    (inDE&&deCache&&!deCache.err? ` Contrast: ${el("selB").value} vs ${el("selA").value} (${deRuleText(el("selFDR").value, el("fcthr").value)}).` : "");
+  return out.join(" ")+"\n\n"+(nt? "Notes shown with this figure in benchsiDE: "+nt+"\n\n" : "")+dataLine+
+    `\n\nDrawn with benchsiDE ${APP_VERSION} (https://www.benchside.org). This caption is a draft written from the figure and its settings: check it against the figure, and see the generated methods text (Overview & QC) for the full methods.\n`;
 }
 /* ================= swapped axes =================
    Any figure can be drawn with its two axes exchanged (mode bar > "Swap axes"), so that a figure that is tall because
@@ -2261,8 +2352,16 @@ function noCategoryZeroline(layout){
   for(const k of Object.keys(layout)){ if(!/^[xy]axis\d*$/.test(k)) continue; const A=layout[k];
     if(A&&Array.isArray(A.tickvals)&&Array.isArray(A.ticktext)&&A.tickvals.length&&A.tickvals.every(v=>Number.isInteger(v))&&A.zeroline===undefined) A.zeroline=false; }
 }
+// A heatmap whose row or column labels are strings is a list of them, also when every label is a numeral (a matrix
+// with Entrez IDs and no symbols): Plotly reads such labels as numbers and spreads the rows over a numeric axis.
+function heatLabelAxes(traces, layout){
+  if(!layout||typeof layout!=="object"||!Array.isArray(traces)) return;
+  traces.forEach(t=>{ if(!t||!/^heatmap/.test(t.type||"")) return;
+    [["x", t.xaxis||"x"], ["y", t.yaxis||"y"]].forEach(([v, id])=>{ const a=t[v], key=v+"axis"+id.slice(1);
+      if(Array.isArray(a)&&a.length&&a.every(q=>typeof q==="string")&&a.some(q=>q!==""&&!isNaN(+q))&&!(layout[key]&&layout[key].type)) layout[key]=Object.assign({}, layout[key], {type:"category"}); }); });
+}
 Plotly.react=function(div,traces,layout,cfg){
-  traces=noGL(traces);
+  traces=noGL(traces); heatLabelAxes(traces, layout);
   // the figure as the application drew it is kept, so that its axes can be exchanged and restored (see "swapped axes")
   const dF=typeof div==="string"? document.getElementById(div) : div;
   const canFlip=!!(dF&&dF.id&&dF.id!=="p_panel_tmp"&&layout&&typeof layout==="object"&&!layout.__noGuard&&Array.isArray(traces)&&traces.length);
@@ -12967,7 +13066,9 @@ function summaryHeatText(){
   return `Row-standardized expression (z-score) of ${genes}, ${ord}.`;
 }
 function summaryPanelDText(useEnr){
-  if(!useEnr) return patState? `${patState.what}; ${patState.kNote}. Each panel shows a pattern's centre and the middle half of its genes.` : "Expression patterns.";
+  // (before the patterns have been drawn, the text is written from the settings they will be drawn with)
+  if(!useEnr) return patState? `${patState.what}; ${patState.kNote}. Each panel shows a pattern's centre and the middle half of its genes.`
+    : `K-means clustering of the per-group mean z-profiles of the ${el("patSel").value==="f"? "genes that differ most between groups (moderated F)" : "most variable genes"}. Each panel shows a pattern's centre and the middle half of its genes.`;
   const R=enrResults, lib=R.lib? `; library: ${R.lib}` : "";
   if(R.mode==="gsea"){
     const noQ=R.rows.slice(0,15).every(r=>!isFinite(r.q));
@@ -13150,7 +13251,7 @@ function applySession(ss){
   THEME=Object.assign({pal:"default", ud:"redblue", div:"rdbu", seq:"viridis"}, ss.theme||{}); GCUSTOM=Object.assign({}, ss.groupColours||{}); rebuildTheme();
   DESEL=ss.deSel&&ss.deSel.length? new Set(ss.deSel) : null;
   if(ss.labelCfg){ LABELCFG=Object.assign({angle:"auto",size:"auto",long:"wrap"}, ss.labelCfg); el("lblang").value=LABELCFG.angle; el("lblsize").value=LABELCFG.size; el("lbllong").value=LABELCFG.long; }
-  if(ss.expCfg) EXPCFG=Object.assign({pt:8, dpi:300, w:85, h:0}, ss.expCfg);
+  if(ss.expCfg) EXPCFG=Object.assign({pt:8, dpi:300, w:85, h:0, cap:true}, ss.expCfg);
   AXSTYLE= ss.axStyle==="classic"? "classic" : "grid"; el("axstyle").value=AXSTYLE;
   BRSTYLE= ss.brStyle==="staple"? "staple" : "line"; el("brstyle").value=BRSTYLE;
   if(ss.expSize!==undefined){ el("expsize").value=ss.expSize; applyExpSize(); }

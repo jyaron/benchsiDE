@@ -46,6 +46,24 @@ Axis tick labels are controlled from the header:
 | Label size | auto, or a fixed size from 8 to 16 (scaled by the type-size setting) |
 | Long labels | wrap (default), full length, or shortened. Wrap and full length never cut a label off; the margin grows instead. Shortened labels keep the start and the distinguishing end (for example `Mouse_skin…PMR_1_count`), and the full name remains in the hover text. |
 
+## Caption files
+
+Saving a figure from a plot's camera button also saves `<name>_caption.txt` when **caption file** is ticked in the Save figure window (it is by default; the choice is saved with the session). The caption is a draft, written from three sources:
+
+| Source | What it contributes |
+|---|---|
+| The figure as drawn | Title, axis titles, legend entries, colour-scale title; a statement when the axes are swapped |
+| The data and settings | Dataset name, number of genes after filtering, samples included, grouping factor; for plots of the Differential Expression tab, the contrast and the call rule |
+| The application's notes for that figure | The text shown under the plot (what the symbols mean, what was tested, warnings); instructions for using the interface are left out |
+
+The PCA, volcano, MA, heatmap, pattern and enrichment plots get the same sentences as the summary figure. The caption starts "Figure X." and ends with the benchsiDE version. Read it against the figure before use: it describes what was drawn, and it cannot know why you drew it. The summary figure, the panel figure and the module heatmap write their own, fuller captions.
+
+Your browser may ask once for permission to download more than one file from the page.
+
+## Colour bars and proportions at print size
+
+In a print-size export a colour bar is one line of type wide and at most 12 lines long (32 mm at 8 pt), placed at the top of the plot; on screen it runs the height of the plot. Drawings with one scale for both axes (the co-expression network, Venn diagrams) are given a plot area with the proportions of the drawing, so they fill the width chosen.
+
 ## Swapped axes
 
 Every figure with two axes has a **Swap axes** button in its mode bar (beside the save and data buttons). It draws the figure with the horizontal and vertical axes exchanged, so a figure that is tall because it lists many rows (a forest plot of 40 genes, the homology-family dot plot) becomes wide, and a wide one becomes tall. Pressing it again restores the figure.

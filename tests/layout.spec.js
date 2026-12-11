@@ -301,3 +301,57 @@ test("group patterns: panels, grouped heatmap and gene table", async ({ page }) 
   expect(r.enrSrc.length).toBe(5); r.enrSrc.forEach((t) => expect(t).toMatch(/^Pattern P\d: .+ \(\d+ genes\)$/));
   expect(r.session).toMatchObject({ K: "5", sel: "f", hv: "lfc" });
 });
+
+// Saving a plot's figure also saves a caption file; in print-size exports a colour bar is a small scale, not a third
+// of the figure, and a drawing with one scale for both axes (the co-expression network) fills the figure.
+test("figure exports: caption file, colour bars and network proportions at print size", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto(PAGE);
+  await page.evaluate(([m, d]) => {
+    document.getElementById("normsel").value = "tmm"; document.getElementById("fmode").value = "fbe";
+    loadFromText(m, d); GROUPTYPE = "auto"; analyzeNow();
+  }, [read("demo/GSE63310_counts.tsv"), read("demo/GSE63310_design.tsv")]);
+  // the summary figure's panel d is described before the patterns have been drawn
+  expect(await page.evaluate(() => (patState ? "drawn" : summaryPanelDText(false)))).toMatch(/^K-means clustering/);
+  await page.evaluate(() => switchTab("coexp"));
+  await page.evaluate(() => document.getElementById("hubrun").click());
+  await page.waitForFunction(() => typeof HUBS !== "undefined" && HUBS, null, { timeout: 120000 });
+  await page.evaluate(() => drawHubNet());
+  await page.waitForFunction(() => document.querySelector("#p_hubnet .main-svg"), null, { timeout: 30000 });
+  const r = await page.evaluate(async () => {
+    const o = { saved: [] }, real = saveBlob; saveBlob = (b, name) => { o.saved.push(name); };
+    const g = el("p_hubnet"), fpx = 8 * 96 / 72;
+    // captions: every plot on screen gets one, written from the figure
+    o.cap = plotCaption(g); o.capV = (() => { switchTab("de"); return plotCaption(el("p_volcano")); })(); switchTab("coexp");
+    // saving without the preview window writes the figure and its caption; with the box unticked, the figure only
+    el("figprevon").checked = false; el("expsize").value = "mm85"; EXPCFG.pt = 8; EXPCFG.cap = true;
+    const A = document.createElement.bind(document); let clicks = 0; document.createElement = (t) => { const e = A(t); if (t === "a") e.click = () => { clicks++; }; return e; };
+    await figPreviewPlot(g); await new Promise((s) => setTimeout(s, 600)); o.withCap = { clicks, saved: o.saved.slice() };
+    EXPCFG.cap = false; await figPreviewPlot(g); await new Promise((s) => setTimeout(s, 600)); o.noCap = { clicks, saved: o.saved.slice() };
+    document.createElement = A; saveBlob = real; EXPCFG.cap = true; el("figprevon").checked = true;
+    // print layout of the network and of a heatmap
+    const P = printSpec(g), M = P.figure.layout.margin, cb = P.figure.data.map((t) => t.marker && t.marker.colorbar).find(Boolean);
+    o.net = { W: P.W, H: P.H, plotW: P.W - M.l - M.r, plotH: P.H - M.t - M.b, cb, svg: /<svg/.test(decodeURIComponent((await Plotly.toImage(P.figure, { format: "svg", width: P.W, height: P.H })).split(",")[1])) };
+    switchTab("overview"); const S = printSpec(el("p_scorr")), sc = S.figure.data[0].colorbar; o.heat = { cb: sc, plotH: S.H - S.figure.layout.margin.t - S.figure.layout.margin.b };
+    o.fpx = fpx;
+    // a heatmap whose labels are numerals keeps one row per label
+    const d = document.createElement("div"); d.id = "p_numlab_probe"; d.style.cssText = "width:400px;height:300px"; document.body.appendChild(d);
+    await Plotly.react(d, [{ type: "heatmap", z: [[1, 2], [3, 4], [5, 6]], x: ["a", "b"], y: ["11468", "77481", "16533"] }], { margin: { l: 60, r: 10, t: 10, b: 30 } }, PL);
+    o.numlab = { type: d._fullLayout.yaxis.type, ticks: d._fullLayout.yaxis._vals ? d._fullLayout.yaxis._vals.length : 0 };
+    return o;
+  });
+  expect(r.cap).toMatch(/^Figure X\. Co-expression network/); expect(r.cap).toMatch(/Colour scale: /); expect(r.cap).toMatch(/Edges are Pearson correlations/);
+  expect(r.cap).not.toMatch(/What this screen is for|scale-free/);           // notes of other parts of the card are left out
+  expect(r.cap).toMatch(/Data: .*9 of 9 samples/); expect(r.cap).toMatch(/Drawn with benchsiDE/);
+  expect(r.capV).toMatch(/^Figure X\. Volcano plot: ML vs Basal\. Differential expression, ML vs Basal \(FDR ≤ 0\.05, \|log₂FC\| ≥ 1, limma-trend moderated t; Benjamini–Hochberg correction\): [\d,]+ genes up and [\d,]+ down\./);
+  expect(r.withCap.clicks).toBe(1); expect(r.withCap.saved.length).toBe(1); expect(r.withCap.saved[0]).toMatch(/_caption\.txt$/);
+  expect(r.noCap.clicks).toBe(2); expect(r.noCap.saved.length).toBe(1);
+  // colour bars: one line of type wide, at most 12 lines long, at the top of the plot
+  for (const cb of [r.net.cb, r.heat.cb]) {
+    expect(cb.thickness).toBeLessThanOrEqual(r.fpx * 1.05 + 1e-6); expect(cb.lenmode).toBe("pixels"); expect(cb.len).toBeLessThanOrEqual(r.fpx * 12 + 1); expect(cb.y).toBe(1); expect(cb.yanchor).toBe("top");
+  }
+  // the network's plot area has the proportions of the drawing (it was 85 mm wide and 1.6 times as tall)
+  expect(r.net.svg).toBe(true); expect(r.net.H).toBeLessThan(r.net.W * 1.25);
+  expect(r.net.plotH / r.net.plotW).toBeGreaterThan(0.75);   // the colour bar takes part of the width expect(r.net.plotH / r.net.plotW).toBeLessThan(1.5);
+  expect(r.numlab.type).toBe("category"); expect(r.numlab.ticks).toBe(3);
+});
