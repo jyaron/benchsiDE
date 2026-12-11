@@ -1277,8 +1277,11 @@ let LABELCFG={angle:"auto", size:"auto", long:"wrap"};   // axis tick-label cont
 // The brackets are then re-stacked with a step of one label height (plus the tick), and the y range follows.
 // Returns the extra plot height (px) needed to keep 70% of the plot for the data (used by print-size exports).
 let BRSTYLE="line";   // significance marks: "line" (a straight line over the two groups) or "staple" (with end ticks)
-function bracketGuard(L, traces, plotH, grow){
+function bracketGuard(L, traces, plotH, grow, plotW){
   const B=L&&L.meta&&L.meta.brackets; if(!B||!B.items||!B.items.length||!L.annotations||!L.shapes) return 0;
+  // with the axes exchanged the brackets stand beside the groups: they are laid out along the width of the plot
+  const FL=!!(L.meta&&L.meta.flipped), v=FL? "x" : "y";
+  if(FL){ plotH=plotW; grow=false; }
   const line=BRSTYLE==="line";
   B.items.forEach(it=>{ for(const j of [1,2]){ const t=L.shapes[it.sh[j]]; if(t) t.visible=!line; } });
   if(!(plotH>30)) return 0;
@@ -1294,9 +1297,10 @@ function bracketGuard(L, traces, plotH, grow){
   top=Math.max(...B.items.map(it=>it.base+step*(B.first+it.lv)))+step*B.head; u=(top-B.bottom)/plotH;
   const moved=step>B.step*(1+1e-6), tick= moved? Math.min(B.tick*step/B.step, tickPx*u) : B.tick;
   B.items.forEach((it,i)=>{ const y=it.base+step*(B.first+it.lv), h=L.shapes[it.sh[0]], t1=L.shapes[it.sh[1]], t2=L.shapes[it.sh[2]]; if(!h||!t1||!t2) return;
-    h.y0=h.y1=y; t1.y0=t2.y0=y-tick; t1.y1=t2.y1=y; A[i].y=y; if(moved||step/u<1.6*need) A[i].yshift= stars? -0.3*f : 2; });
-  if(B.tr!==undefined&&traces&&traces[B.tr]&&Array.isArray(traces[B.tr].y)) traces[B.tr].y=[top];
-  if(B.axisRange&&L.yaxis&&Array.isArray(L.yaxis.range)) L.yaxis.range[1]=top;
+    h[v+"0"]=h[v+"1"]=y; t1[v+"0"]=t2[v+"0"]=y-tick; t1[v+"1"]=t2[v+"1"]=y; A[i][v]=y;
+    if(FL){ delete A[i].yshift; A[i].xshift=3; } else if(moved||step/u<1.6*need) A[i].yshift= stars? -0.3*f : 2; });
+  if(B.tr!==undefined&&traces&&traces[B.tr]&&Array.isArray(traces[B.tr][v])) traces[B.tr][v]=[top];
+  if(B.axisRange&&L[v+"axis"]&&Array.isArray(L[v+"axis"].range)) L[v+"axis"].range[1]=top;
   return extra;
 }
 let GUARDK=null;   // scale of the axis-label size setting while a print-size export is laid out (null: screen)
@@ -1490,7 +1494,14 @@ function layoutGuard(div, traces, L){
     const CAP = LC.long==="short"? 320 : 640;
     if(uc.length){
       const plain=uc.map(v=>String(v).replace(/<br>/g," "));
-      const slot= PRN? Math.max(12, plotW/uc.length-6) : Math.max(40, plotW/uc.length-18);   // leaves at least ~18 px between neighbouring labels
+      // labels placed at uneven positions (a forest's pooled row beside its last dataset, drawn with exchanged axes):
+      // the room of a label is that of the closest pair
+      let nSlot=uc.length;
+      if(L.meta&&L.meta.flipped&&authTT&&Array.isArray(xa.tickvals)&&xa.tickvals.length===uc.length&&uc.length>1&&xa.tickvals.every(v=>typeof v==="number"&&isFinite(v))){
+        const sv=xa.tickvals.slice().sort((a,b)=>a-b); let gap=Infinity; for(let i=1;i<sv.length;i++) gap=Math.min(gap, sv[i]-sv[i-1]);
+        const span=Array.isArray(xa.range)&&xa.range.length===2&&isFinite(+xa.range[0])&&isFinite(+xa.range[1])? Math.abs(xa.range[1]-xa.range[0]) : (sv[sv.length-1]-sv[0]+1);
+        if(gap>0&&span>0) nSlot=Math.max(nSlot, span/gap); }
+      const slot= PRN? Math.max(12, plotW/nSlot-6) : Math.max(40, plotW/nSlot-18);   // leaves at least ~18 px between neighbouring labels
       let labs=uc.slice(), ang;
       const userAng = LC.angle!=="auto"? +LC.angle : (xa.tickangle!==undefined&&xa.tickangle!=="auto"? +xa.tickangle : null);
       const widest=a=>Math.max(...a.map(v=>Math.max(...String(v).split("<br>").map(p=>textW(p,xs)))));
@@ -1498,7 +1509,7 @@ function layoutGuard(div, traces, L){
         ang=userAng;
         if(ang===0&&LC.long==="wrap") labs=plain.map(v=>wrapLabel(v,xs,slot));
         else if(ang===0&&LC.long==="short"&&widest(plain)>slot) labs=truncAll(plain, xs, slot);
-      } else if(uc.length*(widest(uc)+6)<=plotW){ ang=0; }
+      } else if(nSlot*(widest(uc)+6)<=plotW){ ang=0; }
       else {
         const w=LC.long==="wrap"? plain.map(v=>wrapLabel(v,xs,slot)) : null;
         // a short word that does not fit the slot (a gene symbol such as S100A9, a sample ID) would have to be broken
@@ -1757,7 +1768,8 @@ function plotToSheets(data, layout){
   return {sheets, kind};
 }
 function exportPlotData(gd){
-  const data=gd.data||[], layout=gd.layout||{};
+  // the workbook is laid out from the figure as designed, also when its axes are exchanged on screen
+  const RF=isFlipped(gd.id)&&PLREG.get(gd.id), data=(RF&&RF.raw)? RF.raw.traces : (gd.data||[]), layout=(RF&&RF.raw)? RF.raw.layout : (gd.layout||{});
   const {sheets}=plotToSheets(data, layout);
   const bytes=xlsxBytes(sheets);
   const base=(plainText(layout.title&&(layout.title.text||layout.title))||gd.id||"figure").replace(/[^\w\-]+/g,"_").replace(/^_+|_+$/g,"").slice(0,60)||"figure";
@@ -1880,7 +1892,7 @@ function printSpec(gd){
     const nm=tr0.filter(t=>t&&t.name&&t.showlegend!==false&&t.type!=="pie").map(t=>String(t.name)); if(nm.length<2) return 0;
     return Math.max(...nm.map(n=>textW(n.replace(/<[^>]+>/g,""), fpx)))+44*k; })();
   let W, H, lay, fitted=false, tr=plClone(tr0);
-  const brk=(plotH, grow)=>{ try{ return bracketGuard(lay, tr, plotH, grow); }catch(e){ return 0; } };
+  const brk=(plotH, grow)=>{ try{ return bracketGuard(lay, tr, plotH, grow, (lay.width||W)-lay.margin.l-lay.margin.r); }catch(e){ return 0; } };
   if(C.kind==="fit"&&slots){
     // width from the number of positions (9 mm each up to 6, 7 mm up to 12, then 5.5 mm), plot area 38 mm high
     const slot= slots<=6? 9 : slots<=12? 7 : 5.5, pw=Math.min(160, Math.max(28, slots*slot))*PXMM, ph=38*PXMM;
@@ -1968,6 +1980,176 @@ function figPreviewPlot(gd){
       const url=await Plotly.toImage(P.figure, {format:f, width:P.W, height:P.H, scale:f==="png"? EXPCFG.dpi/96 : 1});
       return f==="png"? bytesDataUrl(pngWithDPI(dataUrlBytes(url), EXPCFG.dpi), "image/png") : svgUrlWithMM(url, P.wmm, P.hmm, P.W, P.H); }});
 }
+/* ================= swapped axes =================
+   Any figure can be drawn with its two axes exchanged (mode bar > "Swap axes"), so that a figure that is tall because
+   it lists many rows becomes wide, and the reverse. The exchange is made on the figure's input, before the margins,
+   label angles and print layout are fitted, so those are fitted to the figure as drawn. Values keep their direction
+   (larger values to the right or upwards); a list keeps its reading order (the first item at the top or at the left).
+   The choice is kept per figure and saved with the session. */
+const FLIPSET=new Set();
+function isFlipped(id){ return !!id&&FLIPSET.has(id); }
+// objects and arrays of objects are copied; arrays of values (the data) are shared
+function lightClone(o){
+  if(Array.isArray(o)){ const f=o.find(v=>v!==null&&v!==undefined); return (f!==undefined&&typeof f==="object"&&!Array.isArray(f)&&!ArrayBuffer.isView(f))? o.map(lightClone) : o; }
+  if(o&&typeof o==="object"&&!ArrayBuffer.isView(o)){ const r={}; for(const k of Object.keys(o)) r[k]=lightClone(o[k]); return r; }
+  return o;
+}
+const FLIP_NOAX=/^(pie|sunburst|treemap|sankey|table|parcoords|parcats|indicator|scatterpolar|barpolar|scatter3d|surface|mesh3d|scattergeo|choropleth|scatterternary)$/;
+function flipSwap(o, a, b){ const va=o[a], vb=o[b]; if(vb===undefined) delete o[a]; else o[a]=vb; if(va===undefined) delete o[b]; else o[b]=va; }
+function flipRef(r){   // "x2" <-> "y2", "x domain" <-> "y domain"; "paper", "container" and pixel references are kept
+  return typeof r==="string"&&/^[xy]\d*( domain)?$/.test(r)? (r[0]==="x"? "y" : "x")+r.slice(1) : r; }
+function flipT2(m){ if(!Array.isArray(m)||!m.length||!(Array.isArray(m[0])||ArrayBuffer.isView(m[0]))) return m;
+  const nc=Math.max(...m.map(r=>r? r.length : 0)), out=new Array(nc);
+  for(let j=0;j<nc;j++){ const c=new Array(m.length); for(let i=0;i<m.length;i++) c[i]=m[i]? m[i][j] : undefined; out[j]=c; }
+  return out; }
+function flipTextPos(p){
+  const one=s=>{ if(typeof s!=="string") return s; const m=/^(top|middle|bottom) (left|center|right)$/.exec(s); if(!m) return s;
+    return ({left:"bottom", center:"middle", right:"top"})[m[2]]+" "+({top:"right", middle:"center", bottom:"left"})[m[1]]; };
+  return Array.isArray(p)? p.map(one) : one(p); }
+function flipSymbol(s){
+  const one=v=>{ if(typeof v!=="string") return v;
+    return v.replace(/^(triangle|arrow|arrow-bar|y)-(up|down|left|right)\b/, (_, a, d)=>a+"-"+({up:"right", right:"up", down:"left", left:"down"})[d])
+            .replace(/^(triangle|arrow)-(nw|se)\b/, (_, a, d)=>a+"-"+(d==="nw"? "se" : "nw"))
+            .replace(/^line-(ns|ew)\b/, (_, d)=>"line-"+(d==="ns"? "ew" : "ns")); };
+  return Array.isArray(s)? s.map(one) : one(s); }
+function flipTpl(s){ const one=v=> typeof v==="string"? v.replace(/%\{(x|y)(?![A-Za-z0-9_])/g, (_, a)=>"%{"+(a==="x"? "y" : "x")) : v;
+  return Array.isArray(s)? s.map(one) : one(s); }
+function flipTrace(t){
+  if(!t||typeof t!=="object"||FLIP_NOAX.test(t.type||"")) return t;
+  const r=Object.assign({}, t), ty=t.type||"scatter";
+  for(const [a,b] of [["x","y"],["x0","y0"],["dx","dy"],["error_x","error_y"],["xbins","ybins"],["nbinsx","nbinsy"],["xgap","ygap"],["xhoverformat","yhoverformat"],["xperiod","yperiod"],["xtype","ytype"],["xcalendar","ycalendar"]]) flipSwap(r, a, b);
+  const xa=t.xaxis, ya=t.yaxis;
+  if(ya!==undefined) r.xaxis=flipRef(ya); else delete r.xaxis;
+  if(xa!==undefined) r.yaxis=flipRef(xa); else delete r.yaxis;
+  if(/^(heatmap|heatmapgl|contour|histogram2d|histogram2dcontour)$/.test(ty)){
+    for(const k of ["z","text","customdata","hovertext"]) if(r[k]!==undefined) r[k]=flipT2(r[k]);
+    if(r.transpose!==undefined) r.transpose=!r.transpose;
+  }
+  if(/^(bar|box|violin|histogram|funnel|waterfall)$/.test(ty)) r.orientation= t.orientation==="h"? "v" : "h";
+  if(typeof r.fill==="string") r.fill=r.fill.replace(/^(tozero|tonext)([xy])$/, (_, a, c)=>a+(c==="x"? "y" : "x"));
+  if(r.line&&typeof r.line.shape==="string"&&/^(hv|vh|hvh|vhv)$/.test(r.line.shape)) r.line=Object.assign({}, r.line, {shape:({hv:"vh", vh:"hv", hvh:"vhv", vhv:"hvh"})[r.line.shape]});
+  if(r.textposition!==undefined&&!/^(bar|funnel|waterfall|histogram)$/.test(ty)) r.textposition=flipTextPos(r.textposition);
+  if(r.marker&&r.marker.symbol!==undefined) r.marker=Object.assign({}, r.marker, {symbol:flipSymbol(r.marker.symbol)});
+  for(const k of ["hovertemplate","texttemplate"]) if(r[k]!==undefined) r[k]=flipTpl(r[k]);
+  if(typeof r.hoverinfo==="string") r.hoverinfo=r.hoverinfo.replace(/\b[xy]\b/g, m=>m==="x"? "y" : "x");
+  return r;
+}
+function flipPath(p){
+  if(typeof p!=="string") return p;
+  const tk=p.match(/[A-Za-z]|-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g); if(!tk) return p;
+  const out=[]; let i=0, cmd="";
+  while(i<tk.length){
+    if(/[A-Za-z]/.test(tk[i])){ cmd=tk[i++]; if(/[Aa]/.test(cmd)) return p; out.push(/[Hh]/.test(cmd)? (cmd==="H"? "V" : "v") : /[Vv]/.test(cmd)? (cmd==="V"? "H" : "h") : cmd); continue; }
+    if(/[HhVv]/.test(cmd)){ out.push(tk[i++]); continue; }
+    if(i+1<tk.length&&!/[A-Za-z]/.test(tk[i+1])){ out.push(tk[i+1]+","+tk[i]); i+=2; } else out.push(tk[i++]);
+  }
+  return out.join(" ");
+}
+function flipShape(s){
+  if(!s||typeof s!=="object") return s;
+  // a reference that is not given is the first axis
+  if(s.xref==="paper"&&s.yref==="paper") return s;
+  const r=Object.assign({}, s);
+  for(const [a,b] of [["x0","y0"],["x1","y1"],["xanchor","yanchor"],["xsizemode","ysizemode"]]) flipSwap(r, a, b);
+  r.xref=flipRef(s.yref===undefined? "y" : s.yref); r.yref=flipRef(s.xref===undefined? "x" : s.xref);
+  if(r.path!==undefined) r.path=flipPath(r.path);
+  return r;
+}
+function flipAnno(a){
+  if(!a||typeof a!=="object") return a;
+  if(a.xref==="paper"&&a.yref==="paper") return a;   // a note placed on the figure, not on the data, stays where it is
+  const r=Object.assign({}, a);
+  flipSwap(r, "x", "y"); flipSwap(r, "xshift", "yshift");
+  r.xref=flipRef(a.yref===undefined? "y" : a.yref); r.yref=flipRef(a.xref===undefined? "x" : a.xref);
+  const AX={left:"bottom", center:"middle", right:"top", auto:"auto"}, AY={bottom:"left", middle:"center", top:"right", auto:"auto"};
+  if(a.yanchor!==undefined) r.xanchor=AY[a.yanchor]||a.yanchor; else delete r.xanchor;
+  if(a.xanchor!==undefined) r.yanchor=AX[a.xanchor]||a.xanchor; else delete r.yanchor;
+  if(a.ax!==undefined||a.ay!==undefined){
+    const pixX=a.axref===undefined||a.axref==="pixel", pixY=a.ayref===undefined||a.ayref==="pixel";
+    // pixel offsets of an arrow's tail: ax runs to the right and ay downwards
+    if(pixX&&pixY){ r.ax=-(a.ay||0); r.ay=-(a.ax||0); } else { flipSwap(r, "ax", "ay"); r.axref=flipRef(a.ayref); r.ayref=flipRef(a.axref); if(r.axref===undefined) delete r.axref; if(r.ayref===undefined) delete r.ayref; }
+  }
+  if(a.textangle!==undefined&&Math.abs(Math.abs(+a.textangle)-90)<1) r.textangle=0;
+  return r;
+}
+function flipAxis(A, discrete){
+  if(!A||typeof A!=="object") return A;
+  const r=Object.assign({}, A);
+  for(const k of ["anchor","overlaying","scaleanchor","matches"]) if(typeof r[k]==="string") r[k]=flipRef(r[k]);
+  if(typeof r.side==="string") r.side=({bottom:"left", left:"bottom", top:"right", right:"top"})[r.side]||r.side;
+  delete r.tickangle;   // the angle of the labels is fitted again for the axis they are now on
+  delete r.automargin;  // and so is the margin (the layout guard sizes it)
+  if(discrete&&r.zeroline===undefined) r.zeroline=false;   // a list has no zero: no line through its first position
+  if(r.title&&typeof r.title==="object"&&r.title.standoff!==undefined){ r.title=Object.assign({}, r.title); delete r.title.standoff; }
+  // a list reads from the top or from the left: its direction is reversed with the exchange
+  if(discrete){
+    if(Array.isArray(r.range)&&r.range.length===2&&r.autorange!==true&&r.autorange!=="reversed") r.range=[r.range[1], r.range[0]];
+    else if(r.autorange==="reversed") r.autorange=true;
+    else r.autorange="reversed";
+  }
+  return r;
+}
+// axes that hold a list (categories, or numbered positions with their own labels), by axis id ("x", "y2", ...)
+function flipDiscreteAxes(traces, L){
+  const D=new Set(), isStr=a=>{ if(!Array.isArray(a)) return false; for(let i=0;i<a.length&&i<60;i++){ const v=Array.isArray(a[i])? a[i][0] : a[i]; if(typeof v==="string"&&isNaN(+v)) return true; } return false; };
+  for(const k of Object.keys(L||{})){ const m=/^([xy])axis(\d*)$/.exec(k), A=L[k]; if(!m||!A) continue;
+    if((Array.isArray(A.ticktext)&&A.ticktext.length)||A.type==="category"||A.type==="multicategory") D.add(m[1]+m[2]); }
+  (traces||[]).forEach(t=>{ if(!t||FLIP_NOAX.test(t.type||"")) return;
+    const xi=t.xaxis||"x", yi=t.yaxis||"y", ty=t.type||"scatter";
+    if(isStr(t.x)||(t.x===undefined&&typeof t.x0==="string")) D.add(xi);
+    if(isStr(t.y)||(t.y===undefined&&typeof t.y0==="string")) D.add(yi);
+    // a box or violin placed by its name alone
+    if(/^(box|violin)$/.test(ty)){ if(t.orientation==="h"){ if(t.y===undefined&&t.y0===undefined) D.add(yi); } else if(t.x===undefined&&t.x0===undefined) D.add(xi); }
+  });
+  return D;
+}
+function flipFigure(traces, L){
+  const D=flipDiscreteAxes(traces, L);
+  const T=(Array.isArray(traces)? traces : []).map(flipTrace);
+  const o=Object.assign({}, L), ax={};
+  for(const k of Object.keys(L)){ const m=/^([xy])axis(\d*)$/.exec(k); if(!m) continue;
+    delete o[k]; ax[(m[1]==="x"? "y" : "x")+"axis"+m[2]]=flipAxis(L[k], D.has(m[1]+m[2])); }
+  // an axis the figure did not describe still reverses when it holds a list
+  for(const id of D){ const k=(id[0]==="x"? "y" : "x")+"axis"+id.slice(1); if(!ax[k]) ax[k]={autorange:"reversed"}; }
+  Object.assign(o, ax);
+  if(Array.isArray(L.shapes)) o.shapes=L.shapes.map(flipShape);
+  if(Array.isArray(L.annotations)) o.annotations=L.annotations.map(flipAnno);
+  // margins: the room for the row labels and for the column labels is fitted again from small values
+  const M=L.margin||{};
+  o.margin=Object.assign({}, M, {l:Math.min(M.b===undefined? 60 : M.b, 64), b:Math.min(M.l===undefined? 56 : M.l, 56)});
+  // a second value axis that was on the right is now along the top: room for its labels and title under the figure title
+  if(Object.keys(ax).some(k=>/^xaxis/.test(k)&&ax[k]&&ax[k].side==="top"&&ax[k].visible!==false)){ o.margin.t=Math.max(o.margin.t===undefined? 100 : o.margin.t, 60)+58; o.margin.r=Math.min(o.margin.r===undefined? 80 : o.margin.r, 40); }
+  // A legend laid out in a row, above or below the plot, goes above it, in the band the layout guard keeps under the
+  // title: below the plot it would lie on the labels of the columns, which are now the long ones.
+  { const lg=L.legend||{}, nLeg=T.filter(t=>t&&t.name&&t.showlegend!==false&&t.type!=="pie").length;
+    const topAx=Object.keys(ax).some(k=>/^xaxis/.test(k)&&ax[k]&&ax[k].side==="top"&&ax[k].visible!==false);   // its labels are there
+    if(L.showlegend!==false&&nLeg>=2&&!topAx&&(lg.orientation==="h"||lg.xref==="container"||lg.yref==="container")){
+      const g2=Object.assign({}, lg, {orientation:"h", x:0, xanchor:"left", y:1.02, yanchor:"bottom"}); delete g2.xref; delete g2.yref; o.legend=g2; } }
+  // height: a figure that was tall for its rows is not; a figure whose columns become rows gets a height per row
+  const rows=k=>{ const A=o[k]; if(!A) return 0; if(Array.isArray(A.ticktext)&&A.ticktext.length) return A.ticktext.length;
+    const id="y"+k.slice(5), st=new Set(); let nb=0;
+    T.forEach(t=>{ if(!t||(t.yaxis||"y")!==id) return; if(Array.isArray(t.y)){ for(let i=0;i<t.y.length&&st.size<400;i++) if(typeof t.y[i]==="string") st.add(t.y[i]); } else if(/^(box|violin)$/.test(t.type||"")) nb++; });
+    return Math.max(st.size, nb); };
+  const nRow=Math.max(0, ...Object.keys(o).filter(k=>/^yaxis\d*$/.test(k)).map(rows)), fs=(L.font&&L.font.size)||12;
+  const need=nRow? Math.ceil(nRow*fs*1.7+(M.t===undefined? 100 : M.t)+70) : 0;
+  if(L.height!==undefined||need>430) o.height=Math.max(L.height!==undefined? 430 : 0, need);
+  if(L.width!==undefined) delete o.width;
+  o.meta=Object.assign({}, L.meta, {flipped:true});
+  return {traces:T, layout:o};
+}
+// a click or selection on a figure with exchanged axes is reported to the application as on the figure it drew
+function unflipEvent(ev){
+  if(!ev||!Array.isArray(ev.points)) return ev;
+  const sw=n=>Array.isArray(n)&&n.length===2? [n[1], n[0]] : n;
+  return Object.assign({}, ev, {points:ev.points.map(p=>Object.assign({}, p, {x:p.y, y:p.x, pointNumber:sw(p.pointNumber), pointIndex:sw(p.pointIndex)}))});
+}
+function toggleFlip(gd){
+  const id=gd&&gd.id, R=id&&PLREG.get(id); if(!R||!R.raw) return;
+  if(FLIPSET.has(id)) FLIPSET.delete(id); else FLIPSET.add(id);
+  Plotly.react(gd, R.raw.traces, plClone(R.raw.layout), R.raw.cfg);
+}
+const FLIP_BTN={name:"Swap axes (draw the figure sideways)", icon:{width:1000, height:1000,
+  path:"M120 880V330h70v480h480v70z M300 300l150-150v100h300v300h100l-150 150-150-150h100V350H450v100z"}, click:gd=>toggleFlip(gd)};
 const IMG_BTN={name:"Save image (preview, SVG or PNG)", icon:(Plotly.Icons&&Plotly.Icons.camera)||{width:1000,height:1000,path:"M150 300h200l60-100h180l60 100h200v500H150z M500 380a150 150 0 1 0 0.1 0z"}, click:gd=>figPreviewPlot(gd)};
 const _plreact=Plotly.react.bind(Plotly);
 // WebGL scatter plots (large point clouds) need WebGL. Without it (WebGL disabled, some virtual machines and
@@ -1988,7 +2170,7 @@ function reguardPlots(force){
     if(!w||(!force&&Math.abs(w-r.w)<3)) continue;
     let lay=plClone(r.layout0); if(FONTSCALE!==1) fontWalk(lay);
     try{ layoutGuard(d, r.traces, lay); plotAreaGuard(d, lay);
-      if(lay.meta&&lay.meta.brackets) bracketGuard(lay, r.traces, (lay.height||d.clientHeight||450)-(lay.margin.t||0)-(lay.margin.b||0), false); }catch(e){}
+      if(lay.meta&&lay.meta.brackets) bracketGuard(lay, r.traces, (lay.height||d.clientHeight||450)-(lay.margin.t||0)-(lay.margin.b||0), false, w-(lay.margin.l||0)-(lay.margin.r||0)); }catch(e){}
     let tr=r.traces; if(TH_ON){ tr=thWalk(tr,""); lay=thWalk(lay,""); }
     r.w=w;
     d._lastDraw=(typeof performance!=="undefined"&&performance.now)? performance.now() : Date.now();
@@ -2023,7 +2205,14 @@ function noCategoryZeroline(layout){
     if(A&&Array.isArray(A.tickvals)&&Array.isArray(A.ticktext)&&A.tickvals.length&&A.tickvals.every(v=>Number.isInteger(v))&&A.zeroline===undefined) A.zeroline=false; }
 }
 Plotly.react=function(div,traces,layout,cfg){
-  traces=noGL(traces); noCategoryZeroline(layout); axisStyle(layout, traces);
+  traces=noGL(traces);
+  // the figure as the application drew it is kept, so that its axes can be exchanged and restored (see "swapped axes")
+  const dF=typeof div==="string"? document.getElementById(div) : div;
+  const canFlip=!!(dF&&dF.id&&dF.id!=="p_panel_tmp"&&layout&&typeof layout==="object"&&!layout.__noGuard&&Array.isArray(traces)&&traces.length);
+  const raw=canFlip? {traces:lightClone(traces), layout:plClone(layout), cfg} : null;
+  let flipH=false;
+  if(raw&&FLIPSET.has(dF.id)){ const f=flipFigure(lightClone(raw.traces), plClone(raw.layout)); traces=f.traces; flipH=f.layout.height!==undefined&&layout.height===undefined; layout=f.layout; }
+  noCategoryZeroline(layout); axisStyle(layout, traces);
   if(layout&&typeof layout==="object") layout.font=Object.assign({family:PLOT_FONT}, layout.font);
   const d0=typeof div==="string"? document.getElementById(div) : div; const noG=layout&&layout.__noGuard; if(noG) delete layout.__noGuard;
   const attachFull=()=>{ if(FULLPEND&&layout){ layout.meta=Object.assign({}, layout.meta, {fullLabels:Object.assign({}, layout.meta&&layout.meta.fullLabels, FULLPEND)}); } FULLPEND=null; };
@@ -2031,16 +2220,19 @@ Plotly.react=function(div,traces,layout,cfg){
   const layout0= (!noG&&d0&&d0.id&&d0.id!=="p_panel_tmp"&&layout)? plClone(layout) : null;
   if(FONTSCALE!==1){ fontWalk(traces); fontWalk(layout); }
   try{ if(!noG){ layoutGuard(d0, traces, layout); plotAreaGuard(d0, layout);
-    if(layout&&layout.meta&&layout.meta.brackets){ const M=layout.margin||{}; bracketGuard(layout, traces, (layout.height||(d0&&d0.clientHeight)||450)-(M.t||0)-(M.b||0), false); } } }catch(e){}
+    if(layout&&layout.meta&&layout.meta.brackets){ const M=layout.margin||{}; bracketGuard(layout, traces, (layout.height||(d0&&d0.clientHeight)||450)-(M.t||0)-(M.b||0), false, ((d0&&d0.clientWidth)||620)-(M.l||0)-(M.r||0)); } } }catch(e){}
   attachFull();
   // a figure that only shows a message (no traces) has nothing to export: no mode bar
   if(Array.isArray(traces)&&traces.length===0) cfg=Object.assign({}, cfg||{}, {displayModeBar:false});
   if(cfg&&cfg.displayModeBar!==false&&!(cfg.modeBarButtonsToAdd||[]).includes(DATA_BTN))
-    cfg=Object.assign({}, cfg, {modeBarButtonsToAdd:(cfg.modeBarButtonsToAdd||[]).concat([IMG_BTN, DATA_BTN]),
+    cfg=Object.assign({}, cfg, {modeBarButtonsToAdd:(cfg.modeBarButtonsToAdd||[]).concat(raw? [IMG_BTN, DATA_BTN, FLIP_BTN] : [IMG_BTN, DATA_BTN]),
       modeBarButtonsToRemove:(cfg.modeBarButtonsToRemove||[]).concat(["toImage"])});
   // a plot with an explicit height gets a container of that height, so it never draws over the element below
   if(layout&&layout.height&&d0&&d0.style&&d0.id!=="p_panel_tmp") d0.style.height=Math.ceil(layout.height)+"px";
-  if(layout0) PLREG.set(d0.id, {traces, layout0, cfg, w:(d0.clientWidth||0)});
+  // a height given only for the exchanged axes is taken back when the figure is drawn as designed again
+  else if(d0&&d0._flipH&&d0.style) d0.style.height="";
+  if(d0) d0._flipH=flipH;
+  if(layout0) PLREG.set(d0.id, {traces, layout0, cfg, w:(d0.clientWidth||0), raw});
   if(TH_ON){ traces=thWalk(traces,""); layout=thWalk(layout,""); }
   if(d0) d0._lastDraw=(typeof performance!=="undefined"&&performance.now)? performance.now() : Date.now();
   return _plreact(div,traces,layout,cfg);
@@ -4045,7 +4237,7 @@ function selectGene(i){ curGene=i; el("genesearch").value=GENES[i]; drawGene(); 
 function onPlotClick(div, fn){
   // Plotly .on() ACCUMULATES listeners across react() calls: bind once, swap the handler
   div._pcHandler=fn;
-  if(!div._pcBound){ div._pcBound=true; div.on("plotly_click",ev=>{ if(div._pcHandler) div._pcHandler(ev); }); }
+  if(!div._pcBound){ div._pcBound=true; div.on("plotly_click",ev=>{ if(div._pcHandler) div._pcHandler(isFlipped(div.id)? unflipEvent(ev) : ev); }); }
 }
 let UPSETPATS=null, UPSETSEL=null;
 const NAVSTACK=[];
@@ -5420,7 +5612,7 @@ function onPlotSelect(div, fn){
     // selection; only events on a visible plot, not within 1 s of a redraw, are passed on.
     const userEv=()=>{ const t=(typeof performance!=="undefined"&&performance.now)? performance.now() : Date.now();
       return !(div._lastDraw&&t-div._lastDraw<1000) && (div.offsetParent!==null||div.clientWidth>0); };
-    div.on("plotly_selected", ev=>{ if(!div._psHandler||!ev||!ev.points) return; if(!ev.points.length&&!userEv()) return; div._psHandler(ev.points); });
+    div.on("plotly_selected", ev=>{ if(!div._psHandler||!ev||!ev.points) return; if(!ev.points.length&&!userEv()) return; div._psHandler((isFlipped(div.id)? unflipEvent(ev) : ev).points); });
     div.on("plotly_deselect", ()=>{ if(div._psHandler&&userEv()) div._psHandler(null); }); }
 }
 function deSelRows(){
@@ -7309,8 +7501,10 @@ function uniqueDsLabel(lab, selfIdx){
   return out;
 }
 function relabelDataset(i, lab){
-  const nl=uniqueDsLabel(lab, i);
+  const nl=uniqueDsLabel(lab, i), kOld=dsColKey(i), cOld=DSCOL[kOld];
   if(i===0) SESSLABEL= nl==="A (this session)"? "" : nl; else DSETS[i-1].label=nl;
+  // the colour follows the dataset to its new name (a name that already has a colour of its own keeps it)
+  { const kNew=dsColKey(i); if(cOld&&kNew!==kOld){ if(!DSCOL[kNew]) DSCOL[kNew]=cOld; delete DSCOL[kOld]; } }
   refreshCmpUI();
   // redraw the comparison outputs already on screen so the new name is carried everywhere
   try{ if(CONSENSUS) runMulti(); }catch(e){}
@@ -7389,7 +7583,7 @@ function setDsFactor(d, f){
 function renderCmpSlots(){
   const div=el("cmpslots");
   const memT=dsMemTotal();
-  div.innerHTML = `<div class="controls" style="margin:2px 0 6px">${DSETS.length? `<span class="footer-note">${DSETS.length} comparison dataset${DSETS.length===1?"":"s"}, about ${fmtMB(memT)} in memory${memT>DSMEM_WARN?' <span class="warnchip">large: the page may become slow; close other tabs or remove datasets you no longer need</span>':""}${DSETS.length>12?" · with many datasets the pairwise matrix and per-dataset table columns become dense; the meta-analysis summarizes them":""}.</span> &nbsp;`:""}name of this session's dataset: <input type="text" id="sesslab" value="${esc(dsLabel(0))}" title="Name used for the session dataset in comparison plots, tables, exports and the methods text. Press Enter to apply." style="width:170px;font-weight:600"></div>` +
+  div.innerHTML = `<div class="controls" style="margin:2px 0 6px">${DSETS.length? `<span class="footer-note">${DSETS.length} comparison dataset${DSETS.length===1?"":"s"}, about ${fmtMB(memT)} in memory${memT>DSMEM_WARN?' <span class="warnchip">large: the page may become slow; close other tabs or remove datasets you no longer need</span>':""}${DSETS.length>12?" · with many datasets the pairwise matrix and per-dataset table columns become dense; the meta-analysis summarizes them":""}.</span> &nbsp;`:""}name of this session's dataset: <input type="text" id="sesslab" value="${esc(dsLabel(0))}" title="Name used for the session dataset in comparison plots, tables, exports and the methods text. Press Enter to apply." style="width:170px;font-weight:600"> <input type="color" class="dscol" id="sesscol" value="${dsColor(0)}" title="Colour of this dataset in every figure that colours by dataset" style="width:26px;height:22px;padding:0 1px;border:1px solid #cbd5e1;border-radius:4px;vertical-align:middle;cursor:pointer"></div>` +
     (DSETS.length? "" : '<div class="footer-note">No comparison datasets loaded yet.</div>');
   const sl=document.getElementById("sesslab");
   if(sl){ const ap=()=>{ if(sl.value.trim()===dsLabel(0)) return; sl.value=relabelDataset(0, sl.value); };
@@ -7398,7 +7592,7 @@ function renderCmpSlots(){
     const gk=(d.gorder||Object.keys(d.gi)).filter(g=>d.gi[g]&&d.gi[g].length>=2);
     const slot=document.createElement("div");
     slot.className="grp"; slot.style.cssText="display:block;margin:6px 0;padding:8px 10px";
-    slot.innerHTML=`<input type="text" class="slotlab" data-k="${k2}" value="${esc(d.label)}" title="Name used for this dataset in every plot, table, export and the methods text. Press Enter to apply." style="width:170px;font-weight:600">: ${d.nG.toLocaleString()} genes × ${d.nS} samples · ${d.nCust?`custom map (${d.nCust.toLocaleString()}) + `:``}${d.cross? orthoSource(el("species").value, d.species).label : "symbol"} match ${(100*d.matched/nG).toFixed(1)}%${d.hasCounts?" · TMM":""}${d.cross?" · "+d.species:""}${d.nViaName? ` · ${d.nViaName.toLocaleString()} matched through gene names used as given` : ""}${(d.nAliasNames||d.acceptNames)? `<br><label class="footer-note" title="This matrix names ${(d.nAliasNames||0).toLocaleString()} genes by human gene symbols that are not ${esc(d.species)} symbols (provider annotation by similarity). Ticked: each is treated as that human gene for matching, homology families and signature replication; not recorded orthology."><input type="checkbox" class="slotAcc" data-k="${k2}"${d.acceptNames?" checked":""}> use this dataset's gene names as given (${(d.nAliasNames||0).toLocaleString()} named by human symbols)</label>` : ""}${d.matchWarn?`<br><span class="warnchip">\u26a0 ${d.matchWarn}</span>`:""}${d.dupOf?`<div class="alertbox"><span class="alerthead">\u26a0 Same data loaded twice</span>${d.dupN&&d.dupN<d.nS? `${d.dupN} of the ${d.nS} samples` : `All ${d.nS} samples`} are also in ${esc(d.dupOf==="session"? (/session/i.test(dsLabel(0))? dsLabel(0) : dsLabel(0)+" (the session data)") : d.dupOf.label)}, matched by sample ID or identical library size. Analysed together, the same samples would be counted as independent evidence. It is left out of the meta-analysis by default, and of the pooled signature replication and the across-dataset family and hub analyses; remove it, or it is counted twice in the consensus table.</div>`:""}
+    slot.innerHTML=`<input type="text" class="slotlab" data-k="${k2}" value="${esc(d.label)}" title="Name used for this dataset in every plot, table, export and the methods text. Press Enter to apply." style="width:170px;font-weight:600"> <input type="color" class="dscol slotcol" data-k="${k2}" value="${dsColor(k2+1)}" title="Colour of this dataset in every figure that colours by dataset" style="width:26px;height:22px;padding:0 1px;border:1px solid #cbd5e1;border-radius:4px;vertical-align:middle;cursor:pointer">: ${d.nG.toLocaleString()} genes × ${d.nS} samples · ${d.nCust?`custom map (${d.nCust.toLocaleString()}) + `:``}${d.cross? orthoSource(el("species").value, d.species).label : "symbol"} match ${(100*d.matched/nG).toFixed(1)}%${d.hasCounts?" · TMM":""}${d.cross?" · "+d.species:""}${d.nViaName? ` · ${d.nViaName.toLocaleString()} matched through gene names used as given` : ""}${(d.nAliasNames||d.acceptNames)? `<br><label class="footer-note" title="This matrix names ${(d.nAliasNames||0).toLocaleString()} genes by human gene symbols that are not ${esc(d.species)} symbols (provider annotation by similarity). Ticked: each is treated as that human gene for matching, homology families and signature replication; not recorded orthology."><input type="checkbox" class="slotAcc" data-k="${k2}"${d.acceptNames?" checked":""}> use this dataset's gene names as given (${(d.nAliasNames||0).toLocaleString()} named by human symbols)</label>` : ""}${d.matchWarn?`<br><span class="warnchip">\u26a0 ${d.matchWarn}</span>`:""}${d.dupOf?`<div class="alertbox"><span class="alerthead">\u26a0 Same data loaded twice</span>${d.dupN&&d.dupN<d.nS? `${d.dupN} of the ${d.nS} samples` : `All ${d.nS} samples`} are also in ${esc(d.dupOf==="session"? (/session/i.test(dsLabel(0))? dsLabel(0) : dsLabel(0)+" (the session data)") : d.dupOf.label)}, matched by sample ID or identical library size. Analysed together, the same samples would be counted as independent evidence. It is left out of the meta-analysis by default, and of the pooled signature replication and the across-dataset family and hub analyses; remove it, or it is counted twice in the consensus table.</div>`:""}
       &nbsp; contrast: <select class="slotA" data-k="${k2}">${gk.map(g=>`<option${g===d.selA?" selected":""}>${g}</option>`).join("")}</select>
       vs <select class="slotB" data-k="${k2}">${gk.map(g=>`<option${g===d.selB?" selected":""}>${g}</option>`).join("")}</select>
       ${d.factorNames&&d.factorNames.length>1? `&nbsp; groups from <select class="slotF" data-k="${k2}">${d.factorNames.map(f=>`<option${f===d.gfactor?" selected":""}>${esc(f)}</option>`).join("")}</select>
@@ -7409,6 +7603,8 @@ function renderCmpSlots(){
       <div class="slotge" id="slotge_${k2}" style="display:none;margin-top:6px"></div>`;
     div.appendChild(slot);
   });
+  div.querySelectorAll(".slotcol").forEach(c=>c.addEventListener("change",()=>setDsColor(+c.dataset.k+1, c.value)));
+  { const sc0=document.getElementById("sesscol"); if(sc0) sc0.addEventListener("change",()=>setDsColor(0, sc0.value)); }
   div.querySelectorAll(".slotA").forEach(s=>s.addEventListener("change",()=>{ const d=DSETS[+s.dataset.k]; d.selA=s.value; d.resKey=""; }));
   div.querySelectorAll(".slotB").forEach(s=>s.addEventListener("change",()=>{ const d=DSETS[+s.dataset.k]; d.selB=s.value; d.resKey=""; }));
   div.querySelectorAll(".slotrm").forEach(b=>b.addEventListener("click",()=>{ DSETS.splice(+b.dataset.k,1); refreshCmpUI(); }));
@@ -7956,6 +8152,36 @@ onExport("cmpexp", "cmp",()=>{
 
 /* ---- multi-gene forest (meta-analysis) and homology-family dot plot ---- */
 const DSPAL=["#0072B2","#E69F00","#56B4E9","#009E73","#CC79A7","#D55E00","#8C6D31","#6B7280","#1B9E77","#7570B3"];
+/* One colour per dataset, the same in every figure that colours by dataset. A colour is given to a dataset's name when
+   the dataset is first listed or drawn (the session takes the first colour) and is kept from then on: loading, removing
+   or reordering other datasets does not change it. It can be changed beside the dataset's name and is saved with the
+   session, so a dataset keeps its colour between sessions that use the same name for it. */
+let DSCOL={};
+function dsColKey(i){ return i===0? (SESSLABEL||"\u00a7session") : DSETS[i-1].label; }
+function dsColorKey(key, first){
+  if(DSCOL[key]) return DSCOL[key];
+  const lc=c=>String(c).toLowerCase(), live=new Set(), all=new Set(Object.values(DSCOL).map(lc));
+  for(let i=0;i<=DSETS.length;i++){ const c=DSCOL[dsColKey(i)]; if(c) live.add(lc(c)); }
+  const pool=first? DSPAL : DSPAL.slice(1).concat(DSPAL[0]);
+  return DSCOL[key]=pool.find(c=>!all.has(lc(c)))||pool.find(c=>!live.has(lc(c)))||pool[Object.keys(DSCOL).length%pool.length];
+}
+function dsColor(i){ return dsColorKey(dsColKey(i), i===0); }
+function dsColorOf(d){ const i=DSETS.indexOf(d); return dsColor(i>=0? i+1 : 0); }
+// by the name a result was computed under (a meta-analysis keeps the names of its datasets)
+function dsColorLabel(lab){ return lab===dsLabel(0)? dsColor(0) : dsColorKey(String(lab), false); }
+// lighter tints of a dataset's colour for its second and later groups
+function tintHex(h, f){ return "#"+hexRGB(h).map(v=>Math.round(v+(255-v)*f).toString(16).padStart(2,"0")).join(""); }
+function dsGroupColor(d, gi){ return tintHex(dsColorOf(d), [0, 0.5, 0.28, 0.68][gi%4]); }
+function setDsColor(i, hex){
+  if(!/^#[0-9a-f]{6}$/i.test(hex||"")) return;
+  DSCOL[dsColKey(i)]=hex;
+  try{ if(MFDRAWN&&META) drawMetaForest(); }catch(e){}
+  try{ if(FDDRAWN) drawFamDot(); }catch(e){}
+  try{ if(META&&HUBNB&&el("p_hubxforest").querySelector(".main-svg")) drawHubxForest(); }catch(e){}
+  try{ const R=PLREG.get("p_sig"), g=el("p_sig");
+    if(R&&R.raw&&g.querySelector(".main-svg")){ R.raw.traces.forEach(t=>{ const d=t&&t.meta&&DSETS.find(x=>x.label===t.meta.ds); if(d) t.marker=Object.assign({}, t.marker, {color:dsGroupColor(d, t.meta.gi)}); });
+      Plotly.react(g, R.raw.traces, plClone(R.raw.layout), R.raw.cfg); } }catch(e){}
+}
 function parseSymbols(txt){ return String(txt||"").split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean); }
 let MFDRAWN=false, FDDRAWN=false;
 function drawMetaForest(){
@@ -7975,7 +8201,7 @@ function drawMetaForest(){
   const names=rows.map(r=>GENES[r.g].split(" (")[0]);
   const traces=META.idxs.map((di,k)=>{ const xs=[], ys=[], tx=[];
     rows.forEach((r,i)=>{ const j=r.which.indexOf(k); if(j<0) return; xs.push(r.y[j]); ys.push(i+off(k)); tx.push(`${names[i]} · ${META.labels[k]}<br>log₂FC ${r.y[j].toFixed(2)}, FDR ${fmtP(r.qs[j])}`); });
-    return {x:xs, y:ys, type:"scatter", mode:"markers", name:META.nInfo? `${META.labels[k]} (${metaNText(META.nInfo[k], true)})` : META.labels[k], marker:{size:6, color:DSPAL[k%DSPAL.length], line:{width:0}}, text:tx, hovertemplate:"%{text}<extra></extra>"}; });
+    return {x:xs, y:ys, type:"scatter", mode:"markers", name:META.nInfo? `${META.labels[k]} (${metaNText(META.nInfo[k], true)})` : META.labels[k], marker:{size:6, color:dsColorLabel(META.labels[k]), line:{width:0}}, text:tx, hovertemplate:"%{text}<extra></extra>"}; });
   traces.push({x:rows.map(r=>r.mu), y:rows.map((_,i)=>i), type:"scatter", mode:"markers", name:`pooled, ${metaModelText(META,"short")} (95% CI)`,
     marker:{symbol:"diamond", size:9, color:"#111111"}, error_x:{type:"data", symmetric:false, array:rows.map(r=>r.ciHi-r.mu), arrayminus:rows.map(r=>r.mu-r.ciLo), color:"#111111", thickness:1.4, width:0},
     text:rows.map((r,i)=>`${names[i]} pooled<br>log₂FC ${r.mu.toFixed(2)} [${r.ciLo.toFixed(2)}, ${r.ciHi.toFixed(2)}]<br>meta FDR ${fmtP(r.q)} · ${r.k} datasets · I² ${(100*r.I2).toFixed(0)}%`), hovertemplate:"%{text}<extra></extra>"});
@@ -8044,7 +8270,7 @@ function drawFamDot(){
   const spKeys="hmrp".split("").filter(x=>sides.some(Z=>Z.lk===x));
   const labs=pick.map(famLab), nD=sides.length, off=j=> nD>1? (j-(nD-1)/2)*Math.min(0.62/(nD-1), 0.2) : 0;
   const traces=[];
-  sides.forEach((Z,j)=>{ const col=DSPAL[j%DSPAL.length], S_=sc[j];
+  sides.forEach((Z,j)=>{ const col=Z.isSession? dsColor(0) : dsColorOf(Z.d), S_=sc[j];
     const nm=`${Z.label} (${Z.sp}; ${S_.nB} v ${S_.nA})`;
     for(const filled of [true,false]){ const xs=[], ys=[], tx=[];
       pick.forEach((k,i)=>{ const r=S_.res[k]; if(!r) return; if((r.q<=fdr)!==filled) return;
@@ -8738,7 +8964,7 @@ function* runSigTransferGen(){
     const scores=sigScoreUnits(d, M.units, Z[k2]);
     Object.keys(d.gi).forEach((g,gi2)=>{
       traces.push({y:d.gi[g].map(q=>scores[q]), x:d.gi[g].map(()=>d.label+" · "+g), text:d.gi[g].map(q=>d.sampleNames[q]),
-        type:"box", name:d.label+" · "+g, boxpoints:"all", jitter:0.5, pointpos:0, marker:{color:PAL[(k2*3+gi2)%PAL.length]}, showlegend:false,
+        type:"box", name:d.label+" · "+g, boxpoints:"all", jitter:0.5, pointpos:0, marker:{color:dsGroupColor(d, gi2)}, meta:{ds:d.label, gi:gi2}, showlegend:false,
         hovertemplate:"%{text}: %{y:.3f}<extra></extra>"});
     });
     const mapTxt=`${M.nGenes}/${spec.genes.length} genes matched`+(M.nFamUnits? ` (${M.nOrth} one to one, ${M.nFamGenes} through ${M.nFamUnits} homology famil${M.nFamUnits===1?"y":"ies"})` : "");
@@ -11321,7 +11547,7 @@ function drawHubxForest(){
   tr.push(ciT(rows.map(r=>r.mu), rows.map(r=>[r.mu-r.ciLo, r.ciHi-r.mu]), -off, `pooled, all ${META.idxs.length} datasets`, "#0f172a", "diamond"));
   if(sessA>=0) tr.push(ciT(ex.map(o=>o?o.mu:null), ex.map(o=>o?[o.mu-o.ciLo, o.ciHi-o.mu]:null), off, `pooled, discovery dataset excluded`, "#7c3aed", "diamond-open"));
   META.idxs.forEach((di,a)=>{ const xs=[], yy=[]; rows.forEach((r,i)=>{ const k=r.which.indexOf(a); if(k>=0){ xs.push(r.y[k]); yy.push(i); } });
-    tr.push({type:"scatter", mode:"markers", x:xs, y:yy, name:META.labels? META.labels[a] : dsLabel(di), marker:{size:6, color:PAL[a%PAL.length], opacity:0.8}, hovertemplate:"%{x:.2f}<extra>"+esc(META.labels?META.labels[a]:dsLabel(di))+"</extra>"}); });
+    tr.push({type:"scatter", mode:"markers", x:xs, y:yy, name:META.labels? META.labels[a] : dsLabel(di), marker:{size:6, color:dsColorLabel(META.labels? META.labels[a] : dsLabel(di)), opacity:0.8}, hovertemplate:"%{x:.2f}<extra>"+esc(META.labels?META.labels[a]:dsLabel(di))+"</extra>"}); });
   const mx=Math.max(1, ...rows.flatMap(r=>r.y.map(Math.abs)), ...rows.map(r=>Math.max(Math.abs(r.ciLo), Math.abs(r.ciHi))))*1.08;
   el("p_hubxforest").style.display="block";
   Plotly.react("p_hubxforest", tr, {margin:{t:30,b:44,l:10,r:10}, font:{size:11}, title:{text:`Members of the ${geneTitle(HUBNB.hub)} neighbourhood: log₂FC by dataset and pooled`, x:0.5, xanchor:"center", font:{size:13}},
@@ -11843,7 +12069,7 @@ function drawTraitMod(){
     {margin:{t:30,b:60,l:10,r:10}, font:{size:11}, title:{text:"Module eigengene × trait", x:0.5, xanchor:"center", font:{size:13}}, yaxis:{autorange:"reversed", automargin:true}, xaxis:{automargin:true}, height:Math.max(320, 22*ord.length+120)},PL);
   const nS=rows.reduce((a,r)=>a+r.cells.filter(c=>c&&c.q<=0.05).length,0), R0=TRAITRES;
   const circ= M.src==="disco"? " Discovery modules were selected for differing between groups; when a trait also differs between groups and group is not adjusted for, their association with it is partly circular." : M.src==="hubs"? " Hub neighbourhoods were defined by co-expression in these samples without reference to any trait." : "";
-  const pm=el("p_trmod"); if(pm.on&&!pm._trm){ pm._trm=true; pm.on("plotly_click",ev=>{ const pt=ev&&ev.points&&ev.points[0]; if(pt) traitModMembers(TRAITMOD.ord[pt.pointNumber[0]], pt.x); }); }
+  const pm=el("p_trmod"); if(pm.on&&!pm._trm){ pm._trm=true; pm.on("plotly_click",ev=>{ if(isFlipped("p_trmod")) ev=unflipEvent(ev); const pt=ev&&ev.points&&ev.points[0]; if(pt) traitModMembers(TRAITMOD.ord[pt.pointNumber[0]], pt.x); }); }
   el("trmodinfo").innerHTML=`${nS} module–trait pairs at FDR ≤ 0.05 (BH over the whole matrix of ${rows.length} modules × ${okC.length} trait${okC.length===1?"":"s"}; the 40 rows with the smallest p are shown, * = FDR ≤ 0.05). Each cell: the module eigengene (WGCNA; first principal component of the module's scaled genes) tested in the model of the gene table (${esc(traitModelText(R0).replace(R0.o.trait, "trait"))}${R0.o.block?`; ${R0.mode==="means"?"block means":"mixed model"} for ${esc(R0.o.block)}`:""}); r is the partial correlation t/√(t² + df).${M.cols.filter(c=>c.err).map(c=>` ${esc(c.trait)} not assessed: ${esc(c.err)}.`).join("")}${circ}`;
 }
 function traitModMembers(i, trait){
@@ -12631,7 +12857,7 @@ async function makeSummaryFigure(){
 
 /* ================= session save / restore ================= */
 function sessionState(){
-  return {app:"benchside", version:6, appVersion:APP_VERSION, groupType:GROUPTYPE, groupOrder:GROUPORDER, norm:el("normsel").value, fMode:el("fmode").value, unitSel:el("unitsel").value, fThr:el("fthr").value, fMin:el("fmin").value, enrMin:el("enrmin").value, enrMax:el("enrmax").value, nGAtSave:nG, fontScale:FONTSCALE, labelCfg:LABELCFG, deFit:DEFIT, deTreat:DETREAT, covType:COVTYPE, theme:THEME, groupColours:GCUSTOM, sessLabel:SESSLABEL, g2f:{lay:G2FLAY, stat:G2FSTAT}, sampleBar:{hide:SBHIDE, coll:SBCOLL}, gPlot:GPLOT, mforest:{genes:el("mfgenes").value, n:el("mfn").value}, famdot:{fams:el("fdfams").value, n:el("fdn").value}, dendro:{col:el("dendrocol").value, k:el("dendrok").value}, trait:(typeof traitCfg==='function'&&el("trsel").value)? traitCfg() : null, cmpChart:CMPCHART, cmpArr:CMPARR, cmpPts:el("cmppts").checked, deSel:DESEL?[...DESEL]:null, expSize:el("expsize").value, expCfg:EXPCFG, axStyle:AXSTYLE, brStyle:BRSTYLE, deCov:DECOVSEL.slice(), batchDisp:BATCHDISP,
+  return {app:"benchside", version:6, appVersion:APP_VERSION, groupType:GROUPTYPE, groupOrder:GROUPORDER, norm:el("normsel").value, fMode:el("fmode").value, unitSel:el("unitsel").value, fThr:el("fthr").value, fMin:el("fmin").value, enrMin:el("enrmin").value, enrMax:el("enrmax").value, nGAtSave:nG, fontScale:FONTSCALE, labelCfg:LABELCFG, deFit:DEFIT, deTreat:DETREAT, covType:COVTYPE, theme:THEME, groupColours:GCUSTOM, sessLabel:SESSLABEL, dsCol:DSCOL, flip:[...FLIPSET], g2f:{lay:G2FLAY, stat:G2FSTAT}, sampleBar:{hide:SBHIDE, coll:SBCOLL}, gPlot:GPLOT, mforest:{genes:el("mfgenes").value, n:el("mfn").value}, famdot:{fams:el("fdfams").value, n:el("fdn").value}, dendro:{col:el("dendrocol").value, k:el("dendrok").value}, trait:(typeof traitCfg==='function'&&el("trsel").value)? traitCfg() : null, cmpChart:CMPCHART, cmpArr:CMPARR, cmpPts:el("cmppts").checked, deSel:DESEL?[...DESEL]:null, expSize:el("expsize").value, expCfg:EXPCFG, axStyle:AXSTYLE, brStyle:BRSTYLE, deCov:DECOVSEL.slice(), batchDisp:BATCHDISP,
     disco:{fam:el("dscfam").checked, cur:el("dsccur").checked, gmt:el("dscgmt").checked, mn:el("dscmin").value, mx:el("dscmax").value, B:el("dscperm").value},
     matrixName:pending&&pending.matrixName||"", nG0:FILTER.ng0, factor:FACTOR,
     factors:(pending&&pending.factors)? Object.fromEntries(baseFactorNames().map(f=>[f,pending.factors[f]])) : null,
@@ -12742,6 +12968,8 @@ function applySession(ss){
   if(ss.norm) el("normsel").value=ss.norm;
   if(ss.fontScale){ FONTSCALE=ss.fontScale; el("fontsel").value=String(ss.fontScale); }
   SESSLABEL=ss.sessLabel||"";
+  DSCOL=(ss.dsCol&&typeof ss.dsCol==="object")? Object.fromEntries(Object.entries(ss.dsCol).filter(([k,v])=>/^#[0-9a-f]{6}$/i.test(v))) : {};
+  FLIPSET.clear(); if(Array.isArray(ss.flip)) ss.flip.forEach(id=>{ if(typeof id==="string"&&/^p_[A-Za-z0-9_]+$/.test(id)) FLIPSET.add(id); });
   if(ss.g2f){ G2FLAY=ss.g2f.lay||"lines"; G2FSTAT=ss.g2f.stat||"de"; el("g2flay").value=G2FLAY; el("g2fstat").value=G2FSTAT; }
   SBHIDE=!!(ss.sampleBar&&ss.sampleBar.hide); SBCOLL=Object.assign({}, ss.sampleBar&&ss.sampleBar.coll);
   if(ss.trait){ setTimeout(()=>{ try{ refreshTraitUI(); el("trsel").value=ss.trait.trait; el("trtf").value=ss.trait.transform; el("tradj").checked=!!ss.trait.adjustGroup; el("trblk").value=ss.trait.block||""; el("trbmode").value=ss.trait.blockMode||"auto";

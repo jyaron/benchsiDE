@@ -45,6 +45,12 @@ When comparison datasets are loaded, Gene Explorer shows the selected gene in ea
 
 Each dataset has an editable name (GEO files default to their accession, for example `GSE54456`). The session's dataset can be renamed too. Names are used in every plot, table, export and the methods text, and outputs already on screen are redrawn with the new name.
 
+## Dataset colours
+
+Each dataset has one colour, shown as a swatch beside its name, and every figure that colours by dataset uses it: the multi-gene forest plot, the homology-family dot plot, the signature scores (a dataset's groups are tints of its colour) and the hub forest plot. The session's dataset takes the first colour of the palette (Okabe and Ito's colour-blind-safe set) and each dataset the next free one when it is added. A colour belongs to the dataset's name: adding, removing or reordering other datasets does not change it, and renaming a dataset keeps it. Click a swatch to choose another colour; figures already drawn follow. Colours are saved with the session, so a figure made later, or in another session restored from the same file, matches.
+
+For a multi-panel figure assembled from several sessions (for example one where a human cohort is the session and one where it is a comparison dataset), give the dataset the same name in both and set its colour once in each.
+
 ## Meta-analysis
 
 The meta-analysis card pools each dataset's own gene-level estimate: the log₂ fold change and its standard error from that dataset's test. Expression values are never combined.

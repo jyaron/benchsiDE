@@ -46,6 +46,19 @@ Axis tick labels are controlled from the header:
 | Label size | auto, or a fixed size from 8 to 16 (scaled by the type-size setting) |
 | Long labels | wrap (default), full length, or shortened. Wrap and full length never cut a label off; the margin grows instead. Shortened labels keep the start and the distinguishing end (for example `Mouse_skin…PMR_1_count`), and the full name remains in the hover text. |
 
+## Swapped axes
+
+Every figure with two axes has a **Swap axes** button in its mode bar (beside the save and data buttons). It draws the figure with the horizontal and vertical axes exchanged, so a figure that is tall because it lists many rows (a forest plot of 40 genes, the homology-family dot plot) becomes wide, and a wide one becomes tall. Pressing it again restores the figure.
+
+The exchange is made before the layout step, so margins, label angles, wrapping and the print-size export are fitted to the figure as drawn. Two rules decide the direction of each axis:
+
+- An axis of values keeps its direction: larger values are to the right or upwards.
+- An axis that holds a list (groups, samples, genes, gene sets, datasets) keeps its reading order: the item that was first at the top is first at the left, and the reverse.
+
+Bars, boxes and violins change orientation; heatmaps are transposed with their dendrograms; reference lines, significance brackets, error bars and labels placed on the data move with it. Notes placed on the figure as a whole (titles, captions) stay where they are, and a legend laid out in a row is placed above the plot. Clicking a point works as before. The data workbook (below) is always laid out from the figure as designed. The choice is kept per figure and saved with the session.
+
+Figures without two axes (pie charts) are not changed. On figures whose layout is itself the content (Venn diagrams, networks) the exchange mirrors the drawing and has no use.
+
 ## Data for re-plotting (Excel / GraphPad Prism)
 
 The **Download data** button in each plot's toolbar saves an Excel workbook of the plotted values:

@@ -419,6 +419,8 @@ Each dataset has a name field. A GEO file such as `GSE54456_raw_counts_GRCh38.p1
 
 **Edit groups** opens the dataset's groups. In the first row, rename a group by typing a new name and pressing Enter, and change the group order by dragging a group by its handle (⠿) or with the arrows; the order is used in the contrast menus and in the dataset's plots. The table below assigns individual samples to groups. The arrows next to **Remove** move the dataset up or down in the list; comparison plots, tables and exports follow that order.
 
+Each dataset has a colour swatch beside its name. The dataset is drawn in that colour in every figure that colours by dataset, whatever other datasets are loaded; click the swatch to change it. Colours are saved with the session.
+
 ### Step 2. How genes are matched
 
 - Same species: by gene symbol, case-insensitive.
@@ -530,6 +532,7 @@ To use such names in all analyses, tick **Use the gene names in the matrix as gi
 - **Fonts** sets the type size: screen, paper (1.5×) or poster (2×). Margins adjust automatically.
 - **Axis labels**, **Label size** and **Long labels** set the tick labels: orientation (auto, horizontal, 45°, vertical), label size, and long-label handling (wrap, full length, or shortened). With wrap or full length, labels are never cut off; the figure margin grows instead.
 - The camera icon on any plot saves it as SVG, the recommended format for publication.
+- The **Swap axes** icon beside it draws the figure with its two axes exchanged, so a tall figure (a forest plot of many genes, the homology-family dot plot) becomes wide, and the reverse. Margins, labels and the print-size export are fitted to the figure as drawn; click it again to restore the figure. See [Figures and exports](../wiki/Figures-and-Exports.md#swapped-axes).
 - **Colours** (header): the group palette (default, Okabe–Ito and Tol bright, both colour-blind safe, ColorBrewer Dark2, greyscale), the up/down colours, the heatmap scale (RdBu, PuOr, PiYG, BrBG, blue–white–red) and the continuous scale (viridis, cividis, magma, inferno, greyscale). Any single group can be given its own colour. The choice applies to every plot and export and is saved with the session.
 - The **Download data** icon on any plot saves an Excel workbook of the plotted values, with a sheet laid out as a GraphPad Prism table (Column, Grouped or XY) so the figure can be redrawn in the same style as your other figures. In Prism, create a table of the type named on the Notes sheet and paste or import the Prism sheet.
 - **Summary figure** (header) composes four panels with a caption file: PCA, volcano or MA plot, the heatmap as currently drawn, and the enrichment dot plot when a current over-representation or GSEA result is on screen (otherwise the expression patterns). The caption states what each panel shows and the test used.
