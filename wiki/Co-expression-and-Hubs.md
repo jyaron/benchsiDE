@@ -11,7 +11,7 @@ To look at a pair in more detail, use **Open in Gene Explorer** below the pair s
 
 ## Hub genes
 
-**Find hubs** computes soft connectivity for the most variable genes (default 2,000): the sum over all other genes of the adjacency |r|^β (unsigned) or ((r + 1)/2)^β (signed), with soft power β (default 6). This follows the WGCNA connectivity definition. Genes with the highest connectivity are listed, with their DE statistics where available.
+**Find hubs** computes soft connectivity for the most variable genes (default 2,000, among the better-expressed half of the kept genes; [Quality control](Quality-Control.md#most-variable-genes)): the sum over all other genes of the adjacency |r|^β (unsigned) or ((r + 1)/2)^β (signed), with soft power β (default 6). This follows the WGCNA connectivity definition. Genes with the highest connectivity are listed, with their DE statistics where available.
 
 The plot above the table sets connectivity against |moderated t| of the current contrast, with differentially expressed genes in red. Genes that are both highly connected and differentially expressed (upper right) are the candidates for follow-up; high connectivity alone can come from a block of genes that varies together between samples for reasons unrelated to the contrast, including one or two unusual samples.
 

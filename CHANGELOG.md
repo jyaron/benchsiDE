@@ -15,6 +15,15 @@ DESeq2
 - License: the DESeq2 routines are transcribed from DESeq2 (LGPL >= 3), which is compatible with GPL-3.0-or-later; notices in index.html, the licenses panel and THIRD_PARTY_NOTICES.md.
 - Tests: external validation 70 -> 106 checks (36 for DESeq2; validation/reference.R and the reference file now include DESeq2); self-test 21 -> 23 components; new browser test file deseq2.spec.js (2 tests).
 
+Most variable genes
+- CHANGED: the most variable genes of the PCA, the sample clustering, the heatmap, the pattern clustering (when it uses variance), the hub screen and the quality-control flags are taken from the better-expressed half of the kept genes (average log2 expression at or above the median). Before, variance was ranked over all kept genes; on the log scale low-count genes then fill the list when library sizes differ, and these views show sequencing depth. PCA percentages, sample dendrograms, heatmaps of the most variable genes and hub rankings therefore differ from the release candidates. Captions name the rule and give the number of genes used. Classical MDS is unchanged (limma's rule). The hub calibration study in VALIDATION.md was not repeated with the new choice.
+- CHANGED: the depth flag compares the first principal component with library size within the groups, so that a treatment which changes many genes is not flagged as a depth effect.
+
+Autopilot: statistics, k-means heatmap, Discovery
+- NEW: each gene panel carries the declared test: a bracket between the two groups with the log2 fold change and the adjusted p above it; the caption gives log2FC, statistic, p and FDR per panel; table gene_panels.csv. Before, the statistics were in the caption only.
+- NEW: step 1 sets the heatmap of "What changes?": number of genes and rows by hierarchical clustering or k-means (k by silhouette or 2 to 8); with k-means the cluster members are saved as heatmap_clusters.csv.
+- NEW: question "Do gene families or gene sets move together?": the Discovery screen on the samples of the two declared groups (CAMERA), with the module volcano, the scores of the leading modules and the table modules.csv. The caption states how many modules reach FDR <= 0.05 and, if none, how many have p <= 0.01 against the number expected by chance.
+
 Autopilot: changes after review of a deck made from real data
 - NEW: step 1 states which group a positive log2 fold change refers to, says so when the reference group reads like a treatment and the other like a control, and offers "Swap the two groups"; the decision log records the direction.
 - NEW: the sizes of the gene sets tested are set in step 1 (10 to 500 genes by default).
@@ -23,6 +32,11 @@ Autopilot: changes after review of a deck made from real data
 - CHANGED: the course figure compares every group with the reference group of the declared comparison; for unordered groups the question reads "How do the other groups compare?".
 - CHANGED: the PCA of the quality-control figure labels samples only when there are 12 or fewer; the MA panel is captioned "MA plot" and drawn without gene labels; the hub scatter rings the selected genes without names; the stability panel has no title under its legend.
 - NEW: the gene step (step 3) explains how to choose the genes of the gene panels and offers stated rules that fill the list: smallest p (the default), largest change, the called gene with the smallest p in each gene set shown, the genes selected on the volcano plot, the multi-gene comparison list; genes named in advance are typed. A table lists each gene's log2FC, FDR, call and mean counts with what to check before showing it (not called, few counts, no adjusted p, one sample holding most of a group's counts). The rule used is written into the caption and the decision log. Before, the step was a text box with no guidance.
+- FIXED (second review of a deck made from real data): with DESeq2 declared, the GSEA caption, the running-score axis and the hub plot's axis and caption said "moderated t"; they now name the Wald statistic (the Welch t for the Welch test). The HTML report's heading named the Welch t for a DESeq2 analysis.
+- FIXED: group names under the gene panels ran into each other at a third of the figure width; names that do not fit are slanted.
+- CHANGED: the "Largest change" rule passes over genes with a note in the gene table, and the table has a new note for a group whose samples disagree (standard deviation of the raw counts above the mean). Before, the rule could pick a gene whose change came from two of four samples.
+- CHANGED: the leave-one-out panel writes sample names without a beginning and ending common to all of them (cut at a separator), and says so in the caption. Before, long names were broken inside the name.
+- NEW: quality-control flag (Overview tab and Autopilot) when the first principal component of the most variable genes holds at least 30% of their variance and follows library size (|r| >= 0.6). When it is raised, the hub figure's caption carries a caution; the same caution is given when the hub candidates have a median below 10 raw counts per sample.
 - NEW: "Compare each group with" in "Change over the groups" (Group Patterns tab) offers every group as the reference, not only the first group and the group before.
 
 License

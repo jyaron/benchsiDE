@@ -15,7 +15,7 @@
 | Genes that differ most between groups (default) | Genes with FDR at or below the setting of the moderated F test above (0.05 unless changed), those with the largest F first, up to 500, 1,000 or 2,000. The test is run for you if it has not been. |
 | Most variable genes | The 500, 1,000 or 2,000 genes with the largest variance over the included samples. This also admits genes that are noisy within groups without differing between them. |
 
-If fewer than 20 genes pass the F test, or no group has replicates, the most variable genes are used and the note above the plots says so.
+If fewer than 20 genes pass the F test, or no group has replicates, the most variable genes (among the better-expressed half of the kept genes) are used and the note above the plots says so.
 
 ### How they are clustered
 

@@ -107,3 +107,34 @@ test("DESeq2: genes that switch on are called; uncalled large changes are named"
   expect(r.fake.note).toMatch(/compare with DESeq2 or the moderated t/); expect(r.fake.shown).toContain("almost no counts in one group are not called");
   expect(errors).toEqual([]);
 });
+
+test("quality control: depth as the main axis of variation is flagged; the demo is not", async ({ page }) => {
+  test.setTimeout(180000);
+  const errors = []; page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto(PAGE);
+  // 4 + 8 samples of very different depth and no group difference; the relative level of 1,500 genes falls with
+  // depth, as when library complexity differs between samples
+  const f = await page.evaluate(() => {
+    let seed = 3; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    const pois = (l) => { if (l > 60) return Math.max(0, Math.round(l + Math.sqrt(l) * Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(6.283185307 * rnd()))); let k = 0, p = Math.exp(-l), s = p; const u = rnd(); while (u > s && k < 600) { k++; p *= l / k; s += p; } return k; };
+    const n = 12, depth = Array.from({ length: n }, (_, j) => 0.3 * Math.pow(16, ((j * 5) % n) / (n - 1))), hd = ["gene"], des = ["sample\tgroup"];
+    for (let j = 0; j < n; j++) { hd.push("s" + (j + 1)); des.push("s" + (j + 1) + "\t" + (j % 3 === 0 ? "A" : "B")); }
+    const rows = [hd.join("\t")]; for (let g = 0; g < 4000; g++) { const mu = 30 + 300 * rnd(), c = ["g" + g]; for (let j = 0; j < n; j++) c.push(pois(mu * depth[j] * (g < 1500 ? Math.pow(depth[j], -0.7) : 1))); rows.push(c.join("\t")); }
+    document.getElementById("normsel").value = "tmm"; document.getElementById("fmode").value = "fbe"; loadFromText(rows.join("\n"), des.join("\n")); GROUPTYPE = "auto"; analyzeNow();
+    window.__nG = nG; return qcFlags().filter((x) => /^Depth drives the main axis of variation/.test(x)); });
+  expect(f.length).toBe(1); expect(f[0]).toMatch(/follows library size within the groups \(r = [01]\.\d\d\)/); expect(f[0]).toMatch(/Check whether the groups differ in depth/);
+  // a treatment that raises a third of the genes changes library size with the group: that is not flagged
+  const t = await page.evaluate(() => {
+    let seed = 8; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }, hd = ["gene"], des = ["sample\tgroup"], n = 12;
+    for (let j = 0; j < n; j++) { hd.push("s" + (j + 1)); des.push("s" + (j + 1) + "\t" + (j < 6 ? "A" : "B")); }
+    const rows = [hd.join("\t")]; for (let g = 0; g < 3000; g++) { const mu = 50 + 500 * rnd(), c = ["g" + g]; for (let j = 0; j < n; j++) c.push(Math.round(mu * (g < 1000 && j >= 6 ? 6 : 1) * (0.9 + 0.2 * rnd()))); rows.push(c.join("\t")); }
+    loadFromText(rows.join("\n"), des.join("\n")); GROUPTYPE = "auto"; analyzeNow();
+    // the most variable genes come from the better-expressed half of the kept genes
+    const idx = S.map((s, i) => i), top = topVarGenes(L, idx, 500), mu = (g) => { let s = 0; for (const j of idx) s += L[g * nS + j]; return s / idx.length; };
+    const all = Array.from({ length: nG }, (_, g) => mu(g)).sort((a, b) => a - b), med = (all[Math.floor((nG - 1) / 2)] + all[Math.ceil((nG - 1) / 2)]) / 2;
+    return { flag: qcFlags().filter((x) => /^Depth drives/.test(x)).length, n: top.length, floor: top.every((g) => mu(g) >= med), half: top.length <= Math.ceil(nG / 2), cap: CAPSPEC.p_pca() }; });
+  expect(t.flag).toBe(0); expect(t.n).toBe(500); expect(t.floor).toBe(true); expect(t.half).toBe(true); expect(t.cap).toMatch(/most variable genes among the better-expressed half of the kept genes/);
+  await loadDemo(page);
+  expect(await page.evaluate(() => qcFlags().filter((x) => /^Depth drives/.test(x)).length)).toBe(0);
+  expect(errors).toEqual([]);
+});

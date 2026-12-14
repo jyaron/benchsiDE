@@ -25,6 +25,10 @@ For each sample, the module score is the mean z-score of the module's genes, wit
 
 FDR is controlled by Benjamini–Hochberg across all candidates. Overlapping modules are positively dependent, a condition under which BH remains valid.
 
+## In Autopilot
+
+[Autopilot](Autopilot.md) runs the screen for its question "Do gene families or gene sets move together?". There it uses the samples of the two declared groups only, so that the two-group CAMERA test applies also when the dataset has more groups; in the Discovery tab every group with two or more samples enters, and with more than two groups the test is the permutation F test.
+
 ## Result tiers
 
 - **Significant**: FDR at or below 0.05.

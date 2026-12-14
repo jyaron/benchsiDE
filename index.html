@@ -2240,7 +2240,7 @@ function saveCaption(cap, name){ try{ const t=typeof cap==="function"? cap() : c
 const capPlain=t=>String(t===undefined||t===null? "" : (typeof t==="object"? (t.text||"") : t)).replace(/<br\s*\/?>/gi," ").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/\s+/g," ").trim();
 // sentences for the figures whose content is set by controls rather than read off the figure
 const CAPSPEC={
-  p_pca:()=>`Principal component analysis of the ${Math.min(2000,nG).toLocaleString()} most variable genes (log₂ scale, gene-centred); each point is a sample, and shaded regions outline the sample groups.${el("pcatrajwrap").style.display!=="none"&&el("pcatraj").checked? ` Diamonds are the group means, joined in order of ${FACTOR} with arrowheads.` : ""}`,
+  p_pca:()=>`Principal component analysis of the ${(TOPVARN.pca||Math.min(2000,nG)).toLocaleString()} most variable genes ${TOPVARHOW} (log₂ scale, gene-centred); each point is a sample, and shaded regions outline the sample groups.${el("pcatrajwrap").style.display!=="none"&&el("pcatraj").checked? ` Diamonds are the group means, joined in order of ${FACTOR} with arrowheads.` : ""}`,
   p_volcano:()=>capDE(), p_ma:()=>capDE(),
   p_heat:()=>{ try{ return summaryHeatText(); }catch(e){ return ""; } },
   p_pat:()=>{ try{ return summaryPanelDText(false); }catch(e){ return ""; } },
@@ -4491,14 +4491,26 @@ function* drawOverviewGen(){
   ms2.onchange=()=>drawSampleMA(+ms2.value);
   if(ms2.options.length) drawSampleMA(+ms2.value);
 }
+/* The "most variable genes" of the PCA, the sample clustering, the heatmap, the pattern clustering, the hub screen and
+   the quality-control flags. Variance is ranked among the better-expressed half of the kept genes (average log
+   expression over the included samples at or above the median). On the log scale the variance of a gene with few
+   counts is mostly counting noise and depends on sequencing depth, so without this floor low-count genes fill the
+   list when library sizes differ. M: log-expression matrix (nG x nS, row-major); idx: included samples. */
+const TOPVARN={};
+function topVarGenes(M, idx, N, tag){
+  const n=idx.length, mu=new Float64Array(nG), vr=new Float64Array(nG);
+  for(let g=0;g<nG;g++){ let s1=0,s2=0; for(const j of idx){ const v=M[g*nS+j]; s1+=v; s2+=v*v; } const m=s1/n; mu[g]=m; vr[g]=s2/n-m*m; }
+  const srt=Float64Array.from(mu).sort(), med=nG? (nG%2? srt[(nG-1)/2] : (srt[nG/2-1]+srt[nG/2])/2) : 0, pool=[];
+  for(let g=0;g<nG;g++) if(mu[g]>=med) pool.push(g);
+  const top=pool.sort((a,b)=>vr[b]-vr[a]||a-b).slice(0,N); if(tag) TOPVARN[tag]=top.length; return top;
+}
+const TOPVARHOW="among the better-expressed half of the kept genes";
 function drawPCA(){
   const LM=dispM();
   const idx=S.map((s,i)=>i).filter(i=>included[i]);
   if(idx.length<3){ Plotly.react("p_pca",[],{annotations:[{text:"Need ≥3 included samples",showarrow:false}]},PL); return; }
   const n=idx.length;
-  const varr=new Float64Array(nG);
-  for(let g=0;g<nG;g++){ let s1=0,s2=0; for(const j of idx){const v=LM[g*nS+j];s1+=v;s2+=v*v;} const m=s1/n; varr[g]=s2/n-m*m; }
-  const top=Array.from(varr.keys()).sort((a,b)=>varr[b]-varr[a]).slice(0,Math.min(2000,nG));
+  const top=topVarGenes(LM, idx, 2000, "pca");
   const B=Array.from({length:n},()=>new Array(n).fill(0));
   for(const g of top){ const row=idx.map(j=>LM[g*nS+j]); const m=mean(row);
     for(let a=0;a<n;a++){ const va=row[a]-m; for(let b2=a;b2<n;b2++) B[a][b2]+=va*(row[b2]-m); } }
@@ -5475,6 +5487,7 @@ function defaultDeMethod(){ return HASCOUNTS? "deseq2" : "mod"; }
 let DSQFALLBACK="";   // why DESeq2, as the starting test, could not be fitted (voom is then used)
 let DETREAT=false;   // test the fold-change threshold with TREAT
 function deMethodLabel(){ return deMethod==="mod"?"moderated t (limma-trend eBayes)":deMethod==="voom"?"voom (precision-weighted moderated t)":deMethod==="deseq2"?"DESeq2 (negative binomial Wald test)":"Welch t"; }
+function deStatName(m){ m=m||deMethod; return m==="deseq2"? "Wald statistic" : m==="welch"? "Welch t" : "moderated t"; }   // the statistic genes are ranked by
 function treatOK(){ return deMethod==="mod"||deMethod==="voom"; }   // TREAT is limma's; not offered with DESeq2 or the Welch t
 el("demethod").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
   deMethod=b.dataset.m; DEMETHOD_SET=true; document.querySelectorAll("#demethod button").forEach(x=>x.classList.toggle("on",x===b)); syncTreatUI();
@@ -6698,10 +6711,8 @@ function drawPatterns(){
     } else selNote="the moderated F test needs at least two groups with replicates, so the most variable genes are clustered instead: ";
   }
   if(!top){
-    const varr=new Float64Array(nG);
-    for(let g=0;g<nG;g++){ let s1=0,s2=0; for(const j of idx){const v=L[g*nS+j];s1+=v;s2+=v*v;} const m=s1/n; varr[g]=s2/n-m*m; }
-    top=Array.from(varr.keys()).sort((a,b)=>varr[b]-varr[a]).slice(0,N);
-    selNote+=`the ${top.length.toLocaleString()} most variable genes`;
+    top=topVarGenes(L, idx, N, "pat");
+    selNote+=`the ${top.length.toLocaleString()} most variable genes (${TOPVARHOW})`;
   }
   const Nn=top.length;
   const profiles=top.map(g=>{ const row=idx.map(j=>L[g*nS+j]); const m=mean(row), sd=Math.sqrt(variance(row,m))||1;
@@ -7860,9 +7871,7 @@ function drawHeat(){
       note=`${top.length} genes selected on the ${dePlot==="volcano"?"volcano":"MA"} plot${gs.length>CAPH?` (the ${CAPH} with the lowest p of ${gs.length})`:""}.`; el("heatnote").innerHTML=""; }
   }
   if(!top){
-    const varr=new Float64Array(nG);
-    for(let g=0;g<nG;g++){ let s1=0,s2=0; for(const j of idx){const v=LM[g*nS+j];s1+=v;s2+=v*v;} const m=s1/n; varr[g]=s2/n-m*m; }
-    top=Array.from(varr.keys()).sort((a,b)=>varr[b]-varr[a]).slice(0,N0);
+    top=topVarGenes(LM, idx, N0, "heat");
     note=`Top ${top.length} most variable genes.`;
     if(el("heatsrc").value==="var") el("heatnote").innerHTML="";
   }
@@ -10918,7 +10927,7 @@ function drawBarcode(rowsSet, setName){
     {x:wx, y:wy, mode:"lines", type:"scatter", yaxis:"y2", line:{color:"#dc2626", width:2}, hoverinfo:"skip", showlegend:false}],
     {margin:{t:30,b:42,l:60,r:14}, height:260, font:{size:10},
      title:{text:`${setName}: barcode (${pos.length} genes on the ${el("selB").value} vs ${el("selA").value} t ranking)`, font:{size:12}},
-     xaxis:{title:"rank by moderated t (most down → most up)", range:[0,n]},
+     xaxis:{title:`rank by ${deStatName(res.method)} (most down → most up)`, range:[0,n]},
      yaxis:{domain:[0,0.35], visible:false, range:[0,1]},
      yaxis2:{domain:[0.45,1], title:"relative enrichment",
        zeroline:false},
@@ -11205,9 +11214,7 @@ function sampleDendro(){
   const n=idx.length;
   if(n<3) return null;
   const LM=dispM();
-  const varr=new Float64Array(nG);
-  for(let g=0;g<nG;g++){ let s1=0,s2=0; for(const j of idx){const v=LM[g*nS+j];s1+=v;s2+=v*v;} const m=s1/n; varr[g]=s2/n-m*m; }
-  const top=Array.from(varr.keys()).sort((a,b)=>varr[b]-varr[a]).slice(0,Math.min(2000,nG));
+  const top=topVarGenes(LM, idx, 2000, "clust");
   // z-score columns over the top genes, correlation distance
   const Z=idx.map(j=>{ const col=top.map(g=>LM[g*nS+j]); const m=mean(col);
     const sd=Math.sqrt(col.reduce((a,v)=>a+(v-m)*(v-m),0)/(col.length-1))||1;
@@ -11313,7 +11320,7 @@ function drawDendro(){
     `Tree cut into ${k} clusters (dashed line${ksel==="auto"?`; ${k} = number of ${fac==="__group"?"groups":"levels of "+esc(fac)}`:""}); clusters numbered left to right. Agreement with ${fac==="__group"?"the groups":esc(fac)}: adjusted Rand index ${ari.toFixed(2)} (1 = identical partition, 0 = chance). `+
     (mixed.length? `Cluster${mixed.length===1?"":"s"} ${mixed.map(c=>"C"+(c+1)).join(", ")} ${mixed.length===1?"has":"have"} no majority ${fac==="__group"?"group":"level"}. `:"")+
     (off.length? `${off.length} sample${off.length===1?"":"s"} fall${off.length===1?"s":""} in a cluster dominated by another ${fac==="__group"?"group":"level"}: ${off.map(q=>`${esc(S[dd.idx[q]].id)} (${esc(String(levOf(q)))} in C${cl[q]+1})`).join(", ")}.` : (mixed.length? "" : `Every cluster is made of a single ${fac==="__group"?"group":"level"}.`))+
-    ` The clustering is unsupervised and uses the ${Math.min(2000,nG).toLocaleString()} most variable genes; clusters can reflect batch, sex or quality as well as condition (choose another colour-by column to check).`;
+    ` The clustering is unsupervised and uses the ${(TOPVARN.clust||Math.min(2000,nG)).toLocaleString()} most variable genes ${TOPVARHOW}; clusters can reflect batch, sex or quality as well as condition (choose another colour-by column to check).`;
 }
 function qcFlags(){
   const flags=[];
@@ -11330,12 +11337,23 @@ function qcFlags(){
   const LM=dispM();
   if(idx.length>=4){
     const n=idx.length;
-    const varr=new Float64Array(nG);
-    for(let g=0;g<nG;g++){ let s1=0,s2=0; for(const j of idx){const v=LM[g*nS+j];s1+=v;s2+=v*v;} const m=s1/n; varr[g]=s2/n-m*m; }
-    const top=Array.from(varr.keys()).sort((a,b)=>varr[b]-varr[a]).slice(0,Math.min(2000,nG));
+    const top=topVarGenes(LM, idx, 2000, "qc");
     const Z=idx.map(j=>{ const col=top.map(g=>LM[g*nS+j]); const m=mean(col);
       const sd=Math.sqrt(col.reduce((a,v)=>a+(v-m)*(v-m),0)/(col.length-1))||1;
       return col.map(v=>(v-m)/sd); });
+    // depth as the main axis of variation: PC1 of the most variable genes (gene-centred) against log library size
+    if(n>=6){ const Gm=new Float64Array(n*n), cen=top.map(g=>{ let m2=0; for(const j of idx) m2+=LM[g*nS+j]; return m2/n; });
+      for(let t=0;t<top.length;t++){ const g=top[t], row=idx.map(j=>LM[g*nS+j]-cen[t]); for(let a=0;a<n;a++){ const ra=row[a]; for(let b2=a;b2<n;b2++) Gm[a*n+b2]+=ra*row[b2]; } }
+      let tr=0; for(let a=0;a<n;a++){ tr+=Gm[a*n+a]; for(let b2=0;b2<a;b2++) Gm[a*n+b2]=Gm[b2*n+a]; }
+      let v=Float64Array.from({length:n},(_,a)=>Math.sin(a+1)), lam=0;
+      for(let it=0;it<200;it++){ const w=new Float64Array(n); for(let a=0;a<n;a++){ let s3=0; for(let b2=0;b2<n;b2++) s3+=Gm[a*n+b2]*v[b2]; w[a]=s3; } const nr=Math.sqrt(w.reduce((s3,x)=>s3+x*x,0))||1; let d=0; for(let a=0;a<n;a++){ const x=w[a]/nr; d+=Math.abs(x-v[a]); v[a]=x; } lam=nr; if(d<1e-10) break; }
+      // within groups: a treatment that changes many genes changes library size too, and that is not a depth effect
+      const ll0=idx.map(j=>Math.log2(Math.max(1,S[j].libsize))), gsum={}; idx.forEach((j,a)=>{ const k=S[j].group, o=gsum[k]||(gsum[k]={n:0,l:0,v:0}); o.n++; o.l+=ll0[a]; o.v+=v[a]; });
+      const ll=ll0.map((x,a)=>x-gsum[S[idx[a]].group].l/gsum[S[idx[a]].group].n), vw=Array.from(v,(x,a)=>x-gsum[S[idx[a]].group].v/gsum[S[idx[a]].group].n);
+      let sxy=0,sxx=0,syy=0; for(let a=0;a<n;a++){ sxy+=vw[a]*ll[a]; sxx+=vw[a]*vw[a]; syy+=ll[a]*ll[a]; }
+      const rr=sxx>0&&syy>0? sxy/Math.sqrt(sxx*syy) : 0, share=tr>0? lam/tr : 0;
+      if(HASCOUNTS&&Math.abs(rr)>=0.6&&share>=0.3) flags.push(`Depth drives the main axis of variation: the first principal component of the ${top.length.toLocaleString()} most variable genes (${(100*share).toFixed(0)}% of their variance) follows library size within the groups (r = ${Math.abs(rr).toFixed(2)}). Sequencing depth, or a property of the samples that goes with it (RNA quality, library complexity), shapes the PCA, the sample correlations, clustering and the co-expression screens here, besides biology. Check whether the groups differ in depth. The differential-expression tests normalize for depth itself, not for a quality difference that goes with it.`);
+    }
     for(let a=0;a<n;a++){
       let win=0,wn=0,xc=0,xn=0;
       for(let b2=0;b2<n;b2++){ if(a===b2) continue;
@@ -12009,16 +12027,13 @@ function dispM(){
 }
 function batchDispNote(){ return BATCHDISP? ` · display: batch-adjusted for ${BATCHDISP} (statistics unadjusted)` : ""; }
 function computeHubs(){
-  const M=Math.max(50,Math.min(5000,parseInt(el("hubM").value,10)||2000));
+  let M=Math.max(50,Math.min(5000,parseInt(el("hubM").value,10)||2000));
   const beta=Math.max(1,Math.min(12,parseFloat(el("hubBeta").value)||6));
   const signed=el("hubSigned").value==="signed";
   const idx=S.map((s,i)=>i).filter(i=>included[i]);
   const n=idx.length;
   if(n<4){ el("hubinfo").innerHTML='<span class="warnchip">Needs at least 4 included samples.</span>'; return; }
-  const v=new Float64Array(nG);
-  for(let g=0;g<nG;g++){ let m2=0; for(const q of idx) m2+=L[g*nS+q]; m2/=n;
-    let s2=0; for(const q of idx){ const d=L[g*nS+q]-m2; s2+=d*d; } v[g]=s2/n; }
-  const ord=Array.from({length:nG},(_,i)=>i).sort((a,b)=>v[b]-v[a]).slice(0,M);
+  const ord=topVarGenes(L, idx, M, "hubs"); M=ord.length;   // fewer than asked for when the better-expressed half is smaller
   const Z=new Float64Array(M*n);
   for(let a=0;a<M;a++){ const g=ord[a]; let m2=0;
     for(const q of idx) m2+=L[g*nS+q]; m2/=n;
@@ -12081,7 +12096,7 @@ function drawHubs(){
   el("hubinfo").innerHTML=`<b>What this screen is for:</b> connectivity (k) ranks genes by how strongly their expression co-varies with everything else: coordination centers of the response. `+
     `The useful question is the <b>combination</b>: a gene that is both highly connected AND differentially expressed is a candidate program driver worth follow-up; a hub that is NOT differentially expressed is co-varying housekeeping structure. `+
     `The scatter below shows exactly that split; genes in the upper-right are the candidates. Click a point to select the gene (or drag with the lasso tool of the plot's toolbar to select several): the line under the plot then opens its neighborhood, its page in the Gene Explorer, or a network of the selected genes. The table can list the most connected genes or the candidates. `+
-    `<span style="color:#64748b">k = Σ a<sub>ij</sub>, a<sub>ij</sub> = ${HUBS.signed?"((r+1)/2)":"|r|"}<sup>β=${HUBS.beta}</sup> over the ${HUBS.M.toLocaleString()} most variable genes (WGCNA soft connectivity; Zhang &amp; Horvath 2005). With n=${HUBS.n} samples, treat rankings as screening output, not a network estimate.</span>`;
+    `<span style="color:#64748b">k = Σ a<sub>ij</sub>, a<sub>ij</sub> = ${HUBS.signed?"((r+1)/2)":"|r|"}<sup>β=${HUBS.beta}</sup> over the ${HUBS.M.toLocaleString()} most variable genes ${TOPVARHOW} (WGCNA soft connectivity; Zhang &amp; Horvath 2005). With n=${HUBS.n} samples, treat rankings as screening output, not a network estimate.</span>`;
   // k vs |t| scatter: the driver-candidate view
   if(de){
     const ordIdx=HUBS.rows.map(r=>r.g);
@@ -12100,7 +12115,7 @@ function drawHubs(){
        hovertemplate:"%{text} (selected)<extra></extra>", showlegend:false, name:"selected"}],
       {margin:{t:30,b:44,l:56,r:10}, height:300, font:{size:10}, dragmode:drag,
        title:{text:"Connectivity vs differential expression: upper-right = candidate drivers", font:{size:12}},
-       xaxis:{title:"normalized connectivity k/(M−1)", rangemode:"tozero"}, yaxis:{title:`|moderated t| (${el("selB").value} vs ${el("selA").value})`, rangemode:"tozero"}},
+       xaxis:{title:"normalized connectivity k/(M−1)", rangemode:"tozero"}, yaxis:{title:`|${deStatName()}| (${el("selB").value} vs ${el("selA").value})`, rangemode:"tozero"}},
       Object.assign({}, PL, {modeBarButtonsToRemove:PL.modeBarButtonsToRemove.filter(b=>b!=="select2d"&&b!=="lasso2d")}));
     // a click selects the gene (a second click on the current gene removes it); the lasso replaces the selection
     onPlotClick(hs, ev=>{ const p=ev.points&&ev.points[0], g=p&&p.customdata!==undefined? +p.customdata : -1; if(g<0) return;
@@ -13546,11 +13561,12 @@ function familyStems(){
   }
   return fam;
 }
-function discoveryRun(){
-  const idx=S.map((s,i)=>i).filter(i=>included[i]), n=idx.length;
+function discoveryRun(only){   // only: optional list of groups; the screen then uses their samples alone (Autopilot's declared comparison)
+  only=Array.isArray(only)? only : null;
+  const idx=S.map((s,i)=>i).filter(i=>included[i]&&(!only||only.includes(S[i].group))), n=idx.length;
   const gi={}; GROUPS.forEach(g=>gi[g]=[]);
   idx.forEach((j,q)=>gi[S[j].group].push(q));
-  const gk=GROUPS.filter(g=>gi[g].length>=2);
+  const gk=GROUPS.filter(g=>gi[g].length>=2&&(!only||only.includes(g)));
   // two groups: orient effects as the DE tab's contrast (B vs A)
   if(gk.length===2){ const A0=el("selA").value, B0=el("selB").value; if(gk[0]===B0&&gk[1]===A0) gk.reverse(); }
   if(gk.length<2){ el("dscinfo").textContent="Need at least 2 groups with 2+ included samples."; return; }
@@ -13739,7 +13755,7 @@ function discoveryRun(){
                                        : `⚠ direction flips when excluding ${worst} (${flips} of ${n})`) : "";
   }
   el("dscabout").open=false;
-  DISCO={rows:out, n, B, gk, indLab, mn, mx,
+  DISCO={rows:out, n, B, gk, indLab, mn, mx, only:only? only.slice() : null,
          srcs:[el("dscfam").checked?"families":"",el("dsccur").checked?"HGNC groups":"",el("dscgmt").checked&&GMT?GMTname:""].filter(x=>x).join(" + ")};
   renderDisco();
 }
@@ -13866,7 +13882,7 @@ Analysis ran entirely client-side; this report is self-contained and shareable.$
 <h2>Samples</h2><table><tr><th>Sample</th><th>Group</th><th>Included</th><th>Library size</th><th>Detected genes</th></tr>`+
     st.inc.map(s=>`<tr><td>${esc(s.id)}</td><td>${esc(s.group)}</td><td>${s.included?"yes":"no"}</td><td>${s.libsize?s.libsize.toLocaleString():"–"}</td><td>${s.detected?s.detected.toLocaleString():"–"}</td></tr>`).join("")+`</table>`;
   if(st.deRows){
-    h+=`<h2>Differential expression: ${esc(st.deSettings.B)} vs ${esc(st.deSettings.A)} (${st.deSettings.method==="voom"?"limma-voom":st.deSettings.method==="mod"?"moderated t":"Welch t"}, FDR≤${esc(st.deSettings.fdr)}, |log₂FC|≥${esc(st.deSettings.thr)})</h2>
+    h+=`<h2>Differential expression: ${esc(st.deSettings.B)} vs ${esc(st.deSettings.A)} (${st.deSettings.method==="voom"?"limma-voom":st.deSettings.method==="mod"?"moderated t":st.deSettings.method==="deseq2"?"DESeq2":"Welch t"}, FDR≤${esc(st.deSettings.fdr)}, |log₂FC|≥${esc(st.deSettings.thr)})</h2>
 <table><tr><th>Gene</th><th>log₂FC</th><th>p</th><th>FDR</th></tr>`+
       st.deRows.map(r=>`<tr><td>${esc(r.gene)}</td><td>${r.lfc.toFixed(2)}</td><td>${r.p.toExponential(2)}</td><td>${r.q.toExponential(2)}</td></tr>`).join("")+
       `</table><p style="font-size:11px;color:#64748b">Top 100 genes by p-value; export the full table from the app.</p>`;
@@ -13907,7 +13923,7 @@ function summaryHeatText(){
   const genes= H.kind==="de"? `the ${H.n} genes with the lowest p-value in the contrast ${el("selB").value} vs ${el("selA").value}`
     : H.kind==="list"? `${H.n} genes of the list ${H.label}`
     : H.kind==="sel"? `${H.n} genes selected on the ${H.plot} plot`
-    : `the ${H.n} most variable genes`;
+    : `the ${H.n} most variable genes ${TOPVARHOW}`;
   const ord= km? `ordered by k-means clustering (k = ${new Set(heatClusters.map(c=>c.cluster)).size}), within each cluster by distance to its centre`
     : "hierarchically clustered (average linkage, correlation distance)";
   return `Row-standardized expression (z-score) of ${genes}, ${ord}.`;
@@ -13962,7 +13978,7 @@ async function makeSummaryFigure(){
   const nInc=included.filter(Boolean).length;
   const cap=
 `Figure X. Transcriptome analysis of ${pending&&pending.matrixName||"the dataset"} (${nG.toLocaleString()} genes, ${nInc} samples, factor: ${FACTOR}). `+
-`(a) Principal component analysis of the ${Math.min(2000,nG).toLocaleString()} most variable genes (log₂ scale, gene-centered); shaded regions outline sample groups. `+
+`(a) Principal component analysis of the ${(TOPVARN.pca||Math.min(2000,nG)).toLocaleString()} most variable genes ${TOPVARHOW} (log₂ scale, gene-centered); shaded regions outline sample groups. `+
 `(b) ${dePlot==="ma"?"MA plot":"Volcano plot"} of differential expression, ${el("selB").value} vs ${el("selA").value} (${deMethodLabel()}; ${nUp} up- and ${nDn} down-regulated at FDR ≤ ${el("selFDR").value}, |log₂FC| ≥ ${el("fcthr").value}; Benjamini–Hochberg correction${(parseInt(el("delabelN").value,10)||0)>0?`; the top ${el("delabelN").value} genes per direction are labeled, ranked by ${el("delabelBy").value==="fc"?"|log₂FC|":el("delabelBy").value==="pi"?"π score (|log₂FC| × −log₁₀ p)":"p-value"}`:""}). `+
 `(c) ${summaryHeatText()} `+
 `(d) ${summaryPanelDText(useEnr)} `+
@@ -13987,6 +14003,7 @@ const APQ=[
   {id:"genes",     title:"Which genes should be shown?",  what:"One panel per chosen gene, with its statistics", main:true},
   {id:"course",    title:"How does it unfold?",           what:"Patterns over the groups, the course volcano and the genes called in each comparison", main:true},
   {id:"replicate", title:"Does it replicate?",            what:"Agreement with each comparison dataset and the meta-analysis", main:true},
+  {id:"modules",   title:"Do gene families or gene sets move together?", what:"Discovery: every family and gene set scored as a module, the module volcano and the scores of the leading modules (screening)", main:true},
   {id:"hubs",      title:"Is it coordinated?",            what:"Connectivity against differential expression and a network of the candidates (screening)", main:true, off:true},
   {id:"fit",       title:"Is the data fit to compare?",   what:"Library sizes, PCA, sample correlation and the p-value histogram", main:false},
   {id:"robust",    title:"Does it hold up?",              what:"Calls under the other tests, across thresholds and with each sample left out", main:false}
@@ -14020,7 +14037,7 @@ function apLibOptions(){
 function apLibDefault(){ const o=apLibOptions(); if(!o.length) return ""; if(GMTBUILTIN&&o.some(x=>x[0]===GMTBUILTIN)) return GMTBUILTIN; return o[0][0]; }
 function apCalled(res, fdr, thr){ const up=new Set(), dn=new Set(); for(let g=0;g<nG;g++) if(res.q[g]<=fdr&&Math.abs(res.lfc[g])>=thr){ (res.lfc[g]>0? up : dn).add(g); } return {up, dn, n:up.size+dn.size}; }
 function apNew(decl){
-  AP={decl:Object.assign({smin:10, smax:500}, decl), log:[], flags:[], ack:false, res:{}, choice:{}, def:{}, figs:[], skipped:[], step:"declare", runs:(AP&&AP.runs||0)+1, seen:!!(AP&&AP.seen)};
+  AP={decl:Object.assign({smin:10, smax:500, heatN:50, heatOrd:"hier", heatK:"auto"}, decl), log:[], flags:[], ack:false, res:{}, choice:{}, def:{}, figs:[], skipped:[], step:"declare", runs:(AP&&AP.runs||0)+1, seen:!!(AP&&AP.seen)};
   return AP;
 }
 function apSetEnr(mode){ enrMethod=mode; document.querySelectorAll("#enrmethod button").forEach(x=>x.classList.toggle("on", x.dataset.e===mode)); try{ setEnrMethodUI(); }catch(e){} }
@@ -14032,7 +14049,7 @@ async function apAnalyze(status){
   const D=AP.decl, say=async t=>{ if(status) status(t); await apTick(); }, R=AP.res={};
   apApplyDecl();
   D.method=deMethodLabel(); D.cov=(deMethod!=="welch")? DECOVSEL.filter(v=>COVARS[v]) : []; D.rule=deRuleText(D.fdr, D.thr); D.treat=!!(DETREAT&&treatOK());
-  apLog("declared", `Comparison ${D.B} vs ${D.A}; ${D.rule}; variance from ${DEFIT==="all"? "all groups" : "the two groups"}. Questions: ${D.questions.map(q=>apQTitle(APQ.find(x=>x.id===q))).join(" ")}${D.questions.includes("processes")? ` Gene-set library: ${D.lib==="cur"? GMTname : (BUILTIN_ENC[D.lib]? BUILTIN_ENC[D.lib].label : D.lib)}, sets of ${D.smin} to ${D.smax} genes.` : ""}${apCtrlScore(D.B)>apCtrlScore(D.A)? ` Note: the tested group (${D.B}) reads as a control and the reference (${D.A}) does not; positive log2FC means higher in ${D.B}.` : ""} Figures ${D.W} mm wide, ${D.pt} pt Arial.`+(AP.seen? " (Declared after the results of an earlier run in this session had been seen.)" : ""));
+  apLog("declared", `Comparison ${D.B} vs ${D.A}; ${D.rule}; variance from ${DEFIT==="all"? "all groups" : "the two groups"}. Questions: ${D.questions.map(q=>apQTitle(APQ.find(x=>x.id===q))).join(" ")}${D.questions.includes("processes")? ` Gene-set library: ${D.lib==="cur"? GMTname : (BUILTIN_ENC[D.lib]? BUILTIN_ENC[D.lib].label : D.lib)}, sets of ${D.smin} to ${D.smax} genes.` : ""}${apCtrlScore(D.B)>apCtrlScore(D.A)? ` Note: the tested group (${D.B}) reads as a control and the reference (${D.A}) does not; positive log2FC means higher in ${D.B}.` : ""} ${D.questions.includes("changes")? `Heatmap: ${D.heatN} genes, rows by ${D.heatOrd==="kmeans"? `k-means (k = ${D.heatK==="auto"? "chosen by silhouette" : D.heatK})` : "hierarchical clustering"}. ` : ""}Figures ${D.W} mm wide, ${D.pt} pt Arial.`+(AP.seen? " (Declared after the results of an earlier run in this session had been seen.)" : ""));
   await say("Differential expression…");
   const res=computeDE();
   if(res.err){ AP.fatal="The comparison cannot be tested: "+res.err; return false; }
@@ -14173,16 +14190,17 @@ const APBUILD={
       tables:[{name:"samples.csv", csv:["sample,group,included,library_size"].concat(S.map((s,i)=>[s.id, s.group, included[i]? "yes" : "no", s.libsize].map(csvq).join(","))).join("\n")+"\n"}]};
   },
   async changes(){
-    const D=AP.decl, R=AP.res, sv=[dePlot, el("heatsrc").value, el("heatN").value, el("heatcols").value], h=apHalf();
+    const D=AP.decl, R=AP.res, sv=[dePlot, el("heatsrc").value, el("heatN").value, el("heatcols").value, el("heatord").value, el("heatK").value], h=apHalf();
     try{
       apTab("de"); dePlot="volcano"; drawDE(); await apTick(60); const a=await apPanel("p_volcano", h, 78);
       const labN=el("delabelN").value; let b=null;   // gene labels are drawn on the volcano only: on the MA plot they cover the points
       try{ el("delabelN").value="0"; dePlot="ma"; drawDE(); await apTick(60); b=await apPanel("p_volcano", h, 78); } finally { el("delabelN").value=labN; }
-      apTab("heat"); el("heatsrc").value="de"; el("heatN").value="50"; el("heatcols").value=included.filter(Boolean).length>24? "groups" : "samples"; drawHeat(); await apTick(80);
-      const c=await apPanel("p_heat", D.W, 0, null, 120);
+      apTab("heat"); el("heatsrc").value="de"; el("heatN").value=String(D.heatN||50); el("heatord").value=D.heatOrd==="kmeans"? "kmeans" : "hier"; el("heatK").value=String(D.heatK||"auto"); el("heatcols").value=included.filter(Boolean).length>24? "groups" : "samples"; drawHeat(); await apTick(80);
+      const c=await apPanel("p_heat", D.W, 0, null, D.heatN>100? 200 : D.heatN>50? 150 : 120);
+      const hcTab= D.heatOrd==="kmeans"&&heatClusters&&heatClusters.length? [{name:"heatmap_clusters.csv", csv:[`# k-means clusters of the heatmap rows (${D.B} vs ${D.A}; the ${D.heatN} genes with the smallest p)`, "gene,id,cluster,log2FC,FDR"].concat(heatClusters.map(o=>[geneTitle(o.gidx), o.id, o.cluster, +R.de.lfc[o.gidx].toFixed(4), +R.de.q[o.gidx].toExponential(4)].map(csvq).join(","))).join("\n")+"\n"}] : [];
       const res=R.de, ord=Array.from({length:nG},(_,i)=>i).sort((x,y)=>res.p[x]-res.p[y]);
-      return {rows:[[a,b],[c]], tables:[{name:"differential_expression.csv", csv:[`# ${D.B} vs ${D.A}; ${D.rule}`, "gene,id,log2FC,p,FDR,called"].concat(ord.map(g=>[geneTitle(g), IDS[g], +res.lfc[g].toFixed(4), +res.p[g].toExponential(4), +res.q[g].toExponential(4), R.called.up.has(g)? "up" : R.called.dn.has(g)? "down" : ""].map(csvq).join(","))).join("\n")+"\n"}]};
-    } finally { dePlot=sv[0]; document.querySelectorAll("#detoggle button").forEach(x=>x.classList.toggle("on", x.dataset.p===dePlot)); el("heatsrc").value=sv[1]; el("heatN").value=sv[2]; el("heatcols").value=sv[3]; }
+      return {rows:[[a,b],[c]], tables:[{name:"differential_expression.csv", csv:[`# ${D.B} vs ${D.A}; ${D.rule}`, "gene,id,log2FC,p,FDR,called"].concat(ord.map(g=>[geneTitle(g), IDS[g], +res.lfc[g].toFixed(4), +res.p[g].toExponential(4), +res.q[g].toExponential(4), R.called.up.has(g)? "up" : R.called.dn.has(g)? "down" : ""].map(csvq).join(","))).join("\n")+"\n"}].concat(hcTab)};
+    } finally { el("heatord").value=sv[4]; el("heatK").value=sv[5]; dePlot=sv[0]; document.querySelectorAll("#detoggle button").forEach(x=>x.classList.toggle("on", x.dataset.p===dePlot)); el("heatsrc").value=sv[1]; el("heatN").value=sv[2]; el("heatcols").value=sv[3]; }
   },
   async processes(){
     const D=AP.decl, R=AP.res, C=AP.choice, h=apHalf(), panels=[], tables=[];
@@ -14201,10 +14219,10 @@ const APBUILD={
     if(R.gsea&&!R.gsea.err&&C.gsea.sel.length){ const er=R.gsea;
       apSetEnr("gsea"); enrResults=er; const hh=apDotDraw(er, C.gsea.sel, true, "<b>GSEA</b>", "<b>NES</b>"); await apTick(60);
       const perm=er.gseaMode==="samples"? "sample permutation" : "gene permutation (preranked; a ranking, without FDR)";
-      const p=await apPanel("p_enrlolli", h, hh, `Gene-set enrichment analysis of all genes ranked by the moderated t of ${D.B} vs ${D.A} (${R.lib}; ${perm}). ${C.gsea.nsig.toLocaleString()} sets reach ${C.gsea.noQ? "p" : "FDR"} ≤ 0.05; the ${C.gsea.sel.length} shown are ${how("gsea")}. Dot size: leading-edge genes; colour: −log₁₀ ${C.gsea.noQ? "p" : "FDR"}. Horizontal axis: normalized enrichment score (NES): positive for sets higher in ${D.B}. Set names are written without the collection prefix.`);
+      const p=await apPanel("p_enrlolli", h, hh, `Gene-set enrichment analysis of all genes ranked by the ${deStatName()} of ${D.B} vs ${D.A} (${R.lib}; ${perm}). ${C.gsea.nsig.toLocaleString()} sets reach ${C.gsea.noQ? "p" : "FDR"} ≤ 0.05; the ${C.gsea.sel.length} shown are ${how("gsea")}. Dot size: leading-edge genes; colour: −log₁₀ ${C.gsea.noQ? "p" : "FDR"}. Horizontal axis: normalized enrichment score (NES): positive for sets higher in ${D.B}. Set names are written without the collection prefix.`);
       if(p) panels.push(p);
       const sv=er.esSel, svL=er.label, esI=(JSON.stringify(C.gsea.sel)===JSON.stringify(AP.def.gsea||[])&&C.gsea.es&&C.gsea.es.length)? C.gsea.es.slice() : C.gsea.sel.slice(0,4), svN=esI.map(i=>er.rows[i].name); er.esSel=esI;
-      try{ er.label="by moderated t"; er.esSel.forEach(i=>{ er.rows[i].name=apSetName(er.rows[i].name); }); drawESPlot(); await apTick(60);
+      try{ er.label="by "+deStatName(); er.esSel.forEach(i=>{ er.rows[i].name=apSetName(er.rows[i].name); }); drawESPlot(); await apTick(60);
         const q=await apPanel("p_gseaes", h, 78, `Running enrichment score of ${er.esSel.length} of the sets of the previous panel (${esI.map(i=>apSetName(er.rows[i].name)).join("; ")}) over the ranked genes; ticks mark the genes of each set. ${apAxes(apCapOf("p_gseaes"))}`); if(q) panels.push(q); } finally { er.esSel.forEach((i,q)=>{ er.rows[i].name=svN[q]; }); er.esSel=sv; er.label=svL; }
     } else AP.skipped.push(`GSEA: ${String(R.gsea&&R.gsea.err? R.gsea.err : "no gene set was chosen or none reached the threshold").replace(/[.\s]+$/,"")}.`);
     if(!panels.length) return null;
@@ -14214,12 +14232,28 @@ const APBUILD={
   async genes(){
     const D=AP.decl, res=AP.res.de, G=AP.choice.genes.slice(0,9); if(!G.length) return null;
     const per=Math.min(3, G.length), w=(D.W-(per-1)*APGAP)/per, P=[];
-    for(const g of G){ const bp=buildGenePlot(g); await Plotly.react("p_panel_tmp", bp.data, bp.layout, {displayModeBar:false}); await apTick(20);
-      const p=await apPanel("p_panel_tmp", w, 52, `${geneTitle(g)}: log₂FC ${res.lfc[g].toFixed(2)}, FDR ${fmtP(res.q[g])} (${D.B} vs ${D.A}).`); if(p) P.push(p); }
+    const pw0=el("pwsel").value, statLab=g=>(res.na&&res.na[g])? "FDR not available" : "FDR "+fmtP(res.q[g]);
+    try{ el("pwsel").value="none";   // the bracket drawn here is the declared test; the plot's own pairwise Welch brackets are left out
+    for(const g of G){ const bp=buildGenePlot(g);
+      if(!NUMERIC&&bp.layout&&bp.layout.xaxis&&Array.isArray(bp.layout.xaxis.ticktext)){   // group names that do not fit under a narrow panel are slanted
+        const names=bp.layout.xaxis.ticktext.map(String), slot=(w-16)/Math.max(1,names.length), cw=D.pt*0.19, fits=t=>t.length*cw<=slot;
+        if(!names.every(fits)) bp.layout.xaxis.tickangle=45;
+        // the declared comparison on the panel: a bracket from the reference group to the tested group with the adjusted p, and the fold change and the adjusted p above it
+        const tx=bp.layout.xaxis.ticktext.map(String), ia=tx.indexOf(String(D.A)), ib=tx.indexOf(String(D.B));
+        if(ia>=0&&ib>=0){ let ymax=-Infinity, ymin=Infinity; for(const t of bp.data){ if(!Array.isArray(t.y)) continue; t.y.forEach((v,i)=>{ if(!Number.isFinite(v)) return; const e=t.error_y&&Array.isArray(t.error_y.array)&&Number.isFinite(t.error_y.array[i])? t.error_y.array[i] : 0; if(v+e>ymax) ymax=v+e; if(v<ymin) ymin=v; }); }
+          const step=(ymax-Math.min(0,ymin))*0.11||1, y=ymax+step, x1=bp.layout.xaxis.tickvals[ia], x2=bp.layout.xaxis.tickvals[ib], ln={color:"#475569",width:1.2};
+          bp.layout.shapes=(bp.layout.shapes||[]).concat([{type:"line",x0:x1,x1:x2,y0:y,y1:y,line:ln},{type:"line",x0:x1,x1:x1,y0:y,y1:y-step*0.35,line:ln},{type:"line",x0:x2,x1:x2,y0:y,y1:y-step*0.35,line:ln}]);
+          const tv=bp.layout.xaxis.tickvals, lo=Math.min(...tv), hi=Math.max(...tv), mid=(x1+x2)/2, rel=hi>lo? (mid-lo)/(hi-lo) : 0.5;   // near an edge the text is anchored at the bracket's outer end, so that it stays inside the panel
+          bp.layout.annotations=(bp.layout.annotations||[]).concat([{x: rel>0.66? Math.max(x1,x2) : rel<0.34? Math.min(x1,x2) : mid, xanchor: rel>0.66? "right" : rel<0.34? "left" : "center", y:y, yanchor:"bottom", yshift:2, align: rel>0.66? "right" : rel<0.34? "left" : "center", text:`log₂FC ${res.lfc[g].toFixed(2)}<br>${statLab(g)}`, showarrow:false, font:{size:10.5,color:"#334155"}}]);
+          bp.data.push({x:[x1],y:[y+step*2.6],mode:"markers",marker:{opacity:0},hoverinfo:"skip",showlegend:false}); } }
+      await Plotly.react("p_panel_tmp", bp.data, bp.layout, {displayModeBar:false}); await apTick(20);
+      const p=await apPanel("p_panel_tmp", w, 60, `${geneTitle(g)}: log₂FC ${res.lfc[g].toFixed(2)}, ${deStatName()} ${res.tv[g].toFixed(2)}, p ${(res.na&&res.na[g]>=2)? "not available" : fmtP(res.p[g])}, ${statLab(g)} (${D.B} vs ${D.A}).`); if(p) P.push(p); }
+    } finally { el("pwsel").value=pw0; }
     const rows=[]; for(let i=0;i<P.length;i+=per) rows.push(P.slice(i,i+per));
     const chg=JSON.stringify(AP.choice.genes)!==JSON.stringify(AP.def.genes);
     const gr=AP.choice.genesRule||"typed";
-    return {rows, extra:`Genes ${!chg? `with the smallest p among those called (${Math.min(3, AP.res.called.up.size)} up, ${Math.min(3, AP.res.called.dn.size)} down)` : gr==="typed"? "chosen by the investigator" : `chosen by a rule set after the results were seen: ${APGRULE[gr]}`}. ${scale==="log"? "log₂ scale" : "Linear scale"}; ${NUMERIC? "mean line" : "bars show group means"} ± ${errType.toUpperCase()}, with the individual samples. log₂FC and FDR are those of the declared comparison (${D.rule}).`+(el("pwsel").value!=="none"? " Brackets: pairwise Welch t-tests on log₂ values, Holm-corrected (* p<0.05, ** p<0.01, *** p<0.001, ns not significant); they are not the test of the declared comparison." : "")};
+    return {rows, extra:`Genes ${!chg? `with the smallest p among those called (${Math.min(3, AP.res.called.up.size)} up, ${Math.min(3, AP.res.called.dn.size)} down)` : gr==="typed"? "chosen by the investigator" : `chosen by a rule set after the results were seen: ${APGRULE[gr]}`}. ${scale==="log"? "log₂ scale" : "Linear scale"}; ${NUMERIC? "mean line" : "bars show group means"} ± ${errType.toUpperCase()}, with the individual samples. The bracket joins ${D.A} and ${D.B} and carries the log₂ fold change and the adjusted p (FDR) of the declared comparison; the statistics in this caption are those of the same comparison (${D.rule}); the other groups are shown without a test. The statistics of all panels are in the table gene_panels.csv.`,
+      tables:[{name:"gene_panels.csv", csv:[`# ${D.B} vs ${D.A}; ${D.rule}`, ["gene","id","log2FC",deStatName().replace(/ /g,"_"),"p","FDR","called","mean_log2_"+D.A,"mean_log2_"+D.B].map(csvq).join(",")].concat(G.map(g=>[geneTitle(g), IDS[g], +res.lfc[g].toFixed(4), +res.tv[g].toFixed(4), (res.na&&res.na[g]>=2)? "NA" : +res.p[g].toExponential(4), (res.na&&res.na[g])? "NA" : +res.q[g].toExponential(4), AP.res.called.up.has(g)? "up" : AP.res.called.dn.has(g)? "down" : "", +res.aM[g].toFixed(3), +res.bM[g].toFixed(3)].map(csvq).join(","))).join("\n")+"\n"}]};
   },
   async robust(){
     const D=AP.decl, R=AP.res, X=R.robust, h=apHalf(); if(!X) return null;
@@ -14228,8 +14262,8 @@ const APBUILD={
       {x:names, y:[X.base].concat(alt.map(a=>a.shared)), type:"bar", name:"also called by the declared analysis", marker:{color:"#334155"}, text:[""].concat(alt.map(a=>X.base? (100*a.shared/X.base).toFixed(0)+"%" : "")), textposition:"inside", insidetextanchor:"middle", textangle:0, textfont:{color:"#fff", size:11}},
       {x:names, y:[0].concat(alt.map(a=>a.only)), type:"bar", name:"not called by the declared analysis", marker:{color:"#cbd5e1"}}],
       {barmode:"stack", margin:{t:56,b:70,l:56,r:10}, font:{size:11}, legend:{orientation:"h", y:1.04, yanchor:"bottom", x:0, xanchor:"left", traceorder:"normal"}, xaxis:{type:"category", tickangle:0}, yaxis:{title:"genes called", rangemode:"tozero"}}, PL);
-    const loo=X.loo.filter(o=>!o.skip);
-    Plotly.react("p_ap_loo", [D.A, D.B].map(g=>{ const L2=loo.filter(o=>o.g===g); return {x:L2.map(o=>S[o.j].id), y:L2.map(o=>100*o.kept), customdata:L2.map(o=>o.n), type:"bar", name:String(g), marker:{color:GCOL[g]}, hovertemplate:"without %{x}: %{y:.0f}% of the declared calls kept, %{customdata} genes called<extra></extra>"}; }),
+    const loo=X.loo.filter(o=>!o.skip), looCut=apCommonAffix(loo.map(o=>String(S[o.j].id))), looName=id=>{ id=String(id); return id.slice(looCut[0].length, id.length-looCut[1].length); };
+    Plotly.react("p_ap_loo", [D.A, D.B].map(g=>{ const L2=loo.filter(o=>o.g===g); return {x:L2.map(o=>looName(S[o.j].id)), y:L2.map(o=>100*o.kept), customdata:L2.map(o=>o.n), type:"bar", name:String(g), marker:{color:GCOL[g]}, hovertemplate:"without %{x}: %{y:.0f}% of the declared calls kept, %{customdata} genes called<extra></extra>"}; }),
       {margin:{t:40,b:70,l:56,r:10}, font:{size:11}, legend:{orientation:"h", y:1.02, yanchor:"bottom", x:1, xanchor:"right"}, xaxis:{type:"category", title:"sample left out"}, yaxis:{title:"declared calls kept (%)", range:[0,105]}}, PL);
     await apTick(60);
     const a=await apPanel("p_ap_tests", h, 68, `The comparison repeated with the other tests${D.cov.length? " and without the covariates" : ""}, at the declared thresholds (${D.rule}). Dark: genes also called by the declared analysis (the percentage is their share of its ${X.base.toLocaleString()} calls); light: genes called only by the alternative.${alt.some(a=>a.note)? " The Welch t does not adjust for covariates." : ""}`);
@@ -14237,7 +14271,7 @@ const APBUILD={
     try{ const R0=PLREG.get("p_stability"); if(R0&&R0.layout0){ R0.layout0.title=null; if(R0.layout0.margin) R0.layout0.margin=Object.assign({}, R0.layout0.margin, {t:36}); } }catch(e){}
     const b=await apPanel("p_stability", h, 68, `Number of genes called by the declared test as the thresholds move; the dotted line marks the declared FDR. ${apAxes(apCapOf("p_stability"))}`);
     const skip=X.loo.filter(o=>o.skip);
-    const c=loo.length? await apPanel("p_ap_loo", D.W, 62, `The comparison repeated with each sample of the two groups left out in turn (normalization and gene filter unchanged, as when a sample is unticked in the sample bar): the share of the declared calls that are still called.${skip.length? ` Not left out: ${skip.map(o=>S[o.j].id).join(", ")} (${skip[0].skip}).` : ""}`) : null;
+    const c=loo.length? await apPanel("p_ap_loo", D.W, 62, `The comparison repeated with each sample of the two groups left out in turn (normalization and gene filter unchanged, as when a sample is unticked in the sample bar): the share of the declared calls that are still called.${looCut[0]||looCut[1]? ` Sample names are written without their common ${[looCut[0]&&`beginning "${looCut[0]}"`, looCut[1]&&`ending "${looCut[1]}"`].filter(Boolean).join(" and ")}.` : ""}${skip.length? ` Not left out: ${skip.map(o=>S[o.j].id).join(", ")} (${skip[0].skip}).` : ""}`) : null;
     return {rows:[[a,b],[c]], tables:[{name:"robustness.csv", csv:["analysis,genes_called,shared_with_declared,only_in_this_analysis,note", ["declared", X.base, X.base, 0, D.rule].map(csvq).join(",")].concat(X.alt.map(a=>[a.label, a.err? "" : a.n, a.err? "" : a.shared, a.err? "" : a.only, a.err||a.note].map(csvq).join(",")), ["", "sample_left_out,group,genes_called,shared_with_declared,share_of_declared_kept"], X.loo.map(o=>[S[o.j].id, o.g, o.skip? "" : o.n, o.skip? "" : o.shared, o.skip? o.skip : +o.kept.toFixed(4)].map(csvq).join(","))).join("\n")+"\n"}]};
   },
   async course(){
@@ -14269,6 +14303,28 @@ const APBUILD={
     const rows=[]; let i=0; while(i<P.length){ if(P[i].wmm>h+1){ rows.push([P[i]]); i++; } else { const r=[P[i]]; if(P[i+1]&&P[i+1].wmm<=h+1){ r.push(P[i+1]); i++; } rows.push(r); i++; } }
     return {rows};
   },
+  async modules(){
+    // Discovery on the samples of the two declared groups: every gene family, curated group and gene set of the loaded
+    // library scored as a module, group effect tested with CAMERA. A screen: the caption says what reached FDR.
+    const D=AP.decl, sv=[DISCO, el("selA").value, el("selB").value];
+    apTab("disco");
+    try{
+      el("selA").value=D.A; el("selB").value=D.B; discoveryRun([D.A, D.B]); await apTick(60);
+      const d=DISCO; if(!d||!d.rows||!d.rows.length) throw new Error(apText(el("dscinfo").textContent)||"no candidate module");
+      const sig=d.rows.filter(r=>r.q<=0.05), hidden=sig.filter(r=>r.kInd/r.m<0.25), lead=sig.length? sig : d.rows.filter(r=>r.p<=0.01), chance=Math.round(0.01*d.rows.length);
+      drawModVolcano(); await apTick(60);
+      // names on the leading modules
+      try{ const R0=PLREG.get("p_modvolc"), top=(sig.length? sig : lead).slice().sort((x,y)=>x.p-y.p).slice(0,8);
+        if(R0&&R0.layout0){ R0.layout0.title=null; R0.layout0.annotations=(R0.layout0.annotations||[]).concat(top.map((r,i)=>({x:r.eff, y:-Math.log10(Math.max(r.p,1e-300)), text:esc(apSetName(r.name)), showarrow:true, arrowhead:0, arrowwidth:0.6, arrowcolor:"#64748b", ax:(r.eff>0? 1 : -1)*(18+10*(i%3)), ay:-12-9*(i%4), font:{size:10, color:"#334155"}}))); } }catch(e){}
+      const what=sig.length? `${sig.length} of the ${d.rows.length.toLocaleString()} modules reach FDR ≤ 0.05 (red)${hidden.length? `; in ${hidden.length} of them fewer than a quarter of the members are called on their own` : ""}` : `none of the ${d.rows.length.toLocaleString()} modules reaches FDR ≤ 0.05; ${lead.length} have p ≤ 0.01 (purple), where about ${chance} are expected by chance${lead.length<=2*chance? ", so this list cannot be told from chance" : ""}`;
+      const a=await apPanel("p_modvolc", D.W, 78, `Module screen (Discovery) on the ${d.n} samples of ${D.B} and ${D.A}: ${d.srcs}, modules of ${d.mn} to ${d.mx} genes. Each point is a module; horizontal axis: difference of the module score (mean z of the member genes) between ${D.B} and ${D.A}; vertical axis: −log₁₀ p of the CAMERA competitive test, which allows for correlation among the members (Wu & Smyth 2012); marker size grows with module size. ${what.charAt(0).toUpperCase()+what.slice(1)}. The ${Math.min(8,(sig.length? sig : lead).length)} modules with the smallest p are named.`);
+      let b=null; if(lead.length){ drawModuleOverview(); await apTick(80);
+        try{ const R0=PLREG.get("p_modoverview"); if(R0&&R0.layout0){ R0.layout0.title=null; if(R0.traces&&R0.traces[0]&&Array.isArray(R0.traces[0].y)) R0.traces[0].y=R0.traces[0].y.map(n=>apSetName(n)); if(included.filter(Boolean).length>24&&R0.layout0.xaxis) R0.layout0.xaxis=Object.assign({}, R0.layout0.xaxis, {showticklabels:false}); } }catch(e){}
+        b=await apPanel("p_modoverview", D.W, 0, `Scores of the ${Math.min(20,d.rows.length)} leading modules of the screen (smallest p at the bottom) in every included sample: mean z of the member genes, each gene standardized over the included samples. Samples are in the order of the data file${included.filter(Boolean).length>24? "; their names are in the sample table" : ""}.`, 110); }
+      const csv=["module,type,n_genes,direction,delta_z,inter_gene_correlation,test,p,FDR,n_members_called,genes"].concat(d.rows.map(r=>[r.name, r.type, r.m, r.lab, +r.eff.toFixed(4), r.cor==null? "" : +(+r.cor).toFixed(4), r.camera? "CAMERA" : "permutation", +r.p.toExponential(4), +r.q.toExponential(4), r.kInd, r.rows.map(g=>geneTitle(g)).join(" ")].map(csvq).join(","))).join("\n")+"\n";
+      return {rows:b? [[a],[b]] : [[a]], extra:`This is a screen for groups of genes that shift together, not a confirmatory test; follow up a module before reporting it. Members counted as called: ${d.indLab}.`, tables:[{name:"modules.csv", csv}]};
+    } finally { DISCO=sv[0]; el("selA").value=sv[1]; el("selB").value=sv[2]; try{ if(DISCO) renderDisco(); else { el("dscout").innerHTML=""; el("dscinfo").textContent=""; } }catch(e){} }
+  },
   async hubs(){
     const D=AP.decl, res=AP.res.de, sv=[HUBSEL.slice(), HUBCUR, el("netH").value, el("hubOrder").value];
     apTab("coexp");
@@ -14278,7 +14334,10 @@ const APBUILD={
       HUBSEL=cand.slice(); HUBCUR=cand.length? cand[0] : -1; drawHubs(); await apTick(80);
       // the candidates sit together at the right of the plot: they are ringed here and named on the network
       try{ const R0=PLREG.get("p_hubscatter"); if(R0&&R0.traces&&R0.traces[1]) R0.traces[1].mode="markers"; }catch(e){}
-      const a=await apPanel("p_hubscatter", D.W, 62, `Connectivity of the ${HUBS.rows.length.toLocaleString()} screened genes against |moderated t| of ${D.B} vs ${D.A}; red: differentially expressed (FDR ≤ ${D.fdr}); ringed: the ${cand.length} most connected of those (the candidates). Soft connectivity k = Σ |r|^β with β = ${HUBS.beta} over the most variable genes, from ${HUBS.n} samples: a screen, not a network estimate. ${apAxes(apCapOf("p_hubscatter"))}`);
+      let hubWarn=""; if(HASCOUNTS&&CNT&&cand.length){ const mc=cand.map(g=>{ let t=0; for(let j=0;j<nS;j++) if(included[j]) t+=CNT[g][j]; return t/Math.max(1,included.filter(Boolean).length); }).sort((x,y)=>x-y), md=mc[Math.floor(mc.length/2)];
+        if(md<10) hubWarn=` Caution: the candidates have a median of ${md.toFixed(1)} raw counts per sample. At such counts the log values follow sequencing depth, so high connectivity here can be technical; do not read these genes as hubs without checking them.`; }
+      if(!hubWarn&&AP.flags.some(f=>/^Depth drives/.test(f))) hubWarn=" Caution: quality control found that the main axis of variation among the most variable genes, which are the genes screened here, follows library size. High connectivity can then be technical; do not read these genes as hubs without checking them.";
+      const a=await apPanel("p_hubscatter", D.W, 62, hubWarn.trim()+(hubWarn? " " : "")+`Connectivity of the ${HUBS.rows.length.toLocaleString()} screened genes against |${deStatName()}| of ${D.B} vs ${D.A}; red: differentially expressed (FDR ≤ ${D.fdr}); ringed: the ${cand.length} most connected of those (the candidates). Soft connectivity k = Σ |r|^β with β = ${HUBS.beta} over the most variable genes, from ${HUBS.n} samples: a screen, not a network estimate. ${apAxes(apCapOf("p_hubscatter"))}`);
       el("netH").value=cand.length>=2? "sel" : "25"; drawHubNet(); await apTick(120);
       const b=await apPanel("p_hubnet", Math.min(D.W, 120), 0, `${apText((el("p_hubnet").layout&&el("p_hubnet").layout.title&&el("p_hubnet").layout.title.text)||"Co-expression network")}. ${apText(el("netinfo").innerHTML)}`, 130);
       return {rows:[[a],[b]], extra:"Correlation among genes shows that they vary together across these samples, not that one regulates another."};
@@ -14411,6 +14470,10 @@ function apRenderDeclare(){
     <div id="apqs">${APQ.map(q=>{ const why=apAvail(q.id, q.id==="processes"? lib0 : undefined), on=P? P.questions.includes(q.id) : !q.off;
       return `<label class="apq${why? " off" : ""}"><input type="checkbox" data-q="${q.id}"${why? " disabled" : on? " checked" : ""}> <b>${esc(apQTitle(q))}</b> <span>${esc(apQWhat(q))}${q.main? "" : " (supplementary)"}${why? ` <i>Not available: ${esc(why)}.</i>` : ""}</span></label>`; }).join("")}</div>
     <div class="controls" style="margin-top:6px">${libs.length? `Gene-set library <select id="aplib">${libs.map(o=>`<option value="${esc(o[0])}"${o[0]===lib0? " selected" : ""}>${esc(o[1])}</option>`).join("")}</select> &nbsp; sets of <input type="text" id="apsmin" value="${P&&P.smin? P.smin : 10}" style="width:40px"> to <input type="text" id="apsmax" value="${P&&P.smax? P.smax : 500}" style="width:48px"> genes <span class="footer-note">(larger sets are mostly general terms)</span>` : ""}</div>
+    <div class="controls" style="margin-top:6px">Heatmap of the top genes (What changes?): <select id="apheatn">${[25,50,100,200].map(v=>`<option${(P&&P.heatN? +P.heatN : 50)===v? " selected" : ""}>${v}</option>`).join("")}</select> genes, rows ordered by
+      <select id="apheatord"><option value="hier"${P&&P.heatOrd==="kmeans"? "" : " selected"}>hierarchical clustering</option><option value="kmeans"${P&&P.heatOrd==="kmeans"? " selected" : ""}>k-means clusters</option></select>
+      <span id="apheatkwrap">k <select id="apheatk">${["auto"].concat([2,3,4,5,6,7,8]).map(v=>`<option value="${v}"${String(P&&P.heatK||"auto")===String(v)? " selected" : ""}>${v==="auto"? "auto (silhouette)" : v}</option>`).join("")}</select></span>
+      <span class="footer-note">(k-means groups the genes into k clusters of similar profile and marks them beside the rows; the members of each cluster are saved as a table)</span></div>
     <h4>The figures</h4>
     <div class="controls">width <select id="apW">${[[174,"174 mm (double column)"],[180,"180 mm"],[160,"160 mm"]].map(o=>`<option value="${o[0]}"${P&&P.W===o[0]? " selected" : ""}>${o[1]}</option>`).join("")}</select>
       type <select id="appt">${[7,8,9].map(v=>`<option${(P? P.pt : 8)===v? " selected" : ""}>${v}</option>`).join("")}</select> pt Arial
@@ -14422,6 +14485,7 @@ function apRenderDeclare(){
       (odd? ` <span class="warnchip">${esc(B)} reads as a control. The control is usually the reference.</span> <button class="act ghost" id="apswap" style="padding:2px 10px">Swap the two groups</button>` : "");
     if(el("apswap")) el("apswap").addEventListener("click",()=>{ el("apA").value=B; el("apB").value=A; dir(); }); };
   el("apA").addEventListener("change", dir); el("apB").addEventListener("change", dir); dir();
+  { const hk=()=>{ el("apheatkwrap").style.display= el("apheatord").value==="kmeans"? "" : "none"; }; el("apheatord").addEventListener("change", hk); hk(); }
   el("apback").style.display="none"; el("apnext").style.display=""; el("apnext").textContent="Run"; el("apnext").disabled=false;
   el("apnext").onclick=apDoRun;
 }
@@ -14434,7 +14498,7 @@ function apReadDecl(){
   if(!questions.length) return {err:"Tick at least one question."};
   const smin=el("apsmin")? parseInt(el("apsmin").value,10) : 10, smax=el("apsmax")? parseInt(el("apsmax").value,10) : 500;
   if(questions.includes("processes")&&!(smin>=3&&smax>smin)) return {err:"The gene-set sizes must be two whole numbers, the smaller at least 3."};
-  return {A, B, fdr, thr, questions, lib:el("aplib")? el("aplib").value : "", smin, smax, W:+el("apW").value, pt:+el("appt").value, letters:el("aplet").value, dpi:+el("apdpi").value};
+  return {A, B, fdr, thr, questions, lib:el("aplib")? el("aplib").value : "", smin, smax, heatN:el("apheatn")? +el("apheatn").value : 50, heatOrd:el("apheatord")? el("apheatord").value : "hier", heatK:el("apheatk")? el("apheatk").value : "auto", W:+el("apW").value, pt:+el("appt").value, letters:el("aplet").value, dpi:+el("apdpi").value};
 }
 async function apDoRun(){
   const d=apReadDecl(); if(d.err){ apStatus(d.err); return; }
@@ -14493,12 +14557,12 @@ function apRenderChoose(){
   }
 }
 /* ---- choosing the genes of the gene panels: stated rules, and what each listed gene looks like ---- */
-const APGRULE={p:"the smallest p among the called genes, 3 up and 3 down", fc:"the largest |log₂FC| among the called genes, 3 up and 3 down",
+const APGRULE={p:"the smallest p among the called genes, 3 up and 3 down", fc:"the largest |log₂FC| among the called genes that pass the checks of the gene table (enough counts, no single sample or split group behind the change), 3 up and 3 down",
   sets:"the called gene with the smallest p in each gene set shown", sel:"genes selected by the investigator on the volcano plot", cmp:"the investigator's multi-gene comparison list", typed:"named by the investigator"};
 function apGenesByRule(r){
   const R=AP.res, res=R.de, C=AP.choice, byP=a=>[...a].sort((x,y)=>res.p[x]-res.p[y]), byFC=a=>[...a].sort((x,y)=>Math.abs(res.lfc[y])-Math.abs(res.lfc[x]));
   if(r==="p") return byP(R.called.up).slice(0,3).concat(byP(R.called.dn).slice(0,3));
-  if(r==="fc") return byFC(R.called.up).slice(0,3).concat(byFC(R.called.dn).slice(0,3));
+  if(r==="fc"){ const clean=a=>byFC(a).filter(x=>!apGeneNotes(x).notes.length).slice(0,3); return clean(R.called.up).concat(clean(R.called.dn)); }
   if(r==="sel") return DESEL? byP(DESEL).slice(0,9) : [];
   if(r==="cmp") return compareList.slice(0,9);
   if(r==="sets"){ const out=[], called=new Set([...R.called.up, ...R.called.dn]), lists=[];
@@ -14508,6 +14572,23 @@ function apGenesByRule(r){
     return out; }
   return [];
 }
+/* what to check before a gene is shown: the notes of the table in step 3 */
+function apGeneNotes(x){
+  const D=AP.decl, res=AP.res.de, gi=groupsIdx(), a=gi[D.A]||[], b=gi[D.B]||[], notes=[]; let ca="", cb="";
+  if(!(res.q[x]<=D.fdr&&Math.abs(res.lfc[x])>=D.thr)) notes.push("not called at the declared thresholds");
+  if(res.na&&res.na[x]) notes.push(res.na[x]>=2? "no p-value in DESeq2 (count outlier)" : "no adjusted p in DESeq2 (low counts)");
+  if(HASCOUNTS&&CNT){ const st=idx=>{ let sm=0, mx=0, ss=0; for(const j of idx){ const v=CNT[x][j]; sm+=v; if(v>mx) mx=v; } const mean=sm/idx.length; for(const j of idx) ss+=(CNT[x][j]-mean)*(CNT[x][j]-mean); return {mean, top:sm>0? mx/sm : 0, cv:mean>0&&idx.length>1? Math.sqrt(ss/(idx.length-1))/mean : 0}; };
+    const A=st(a), B=st(b); ca=A.mean.toFixed(A.mean<10?1:0); cb=B.mean.toFixed(B.mean<10?1:0);
+    if(Math.max(A.mean,B.mean)<10) notes.push("few counts in both groups");
+    for(const [nm,o,n] of [[D.A,A,a.length],[D.B,B,b.length]]) if(n>=3&&o.mean>=10){
+      if(o.top>0.6) notes.push(`one ${nm} sample holds ${(100*o.top).toFixed(0)}% of the group's counts`);
+      else if(o.cv>1) notes.push(`the ${nm} samples disagree (raw counts: standard deviation ${o.cv.toFixed(1)} times the mean)`); } }
+  return {notes, ca, cb};
+}
+function apCommonAffix(ids){ if(ids.length<2) return ["",""]; let pre=ids[0], suf=ids[0];
+  for(const s2 of ids){ while(pre&&!s2.startsWith(pre)) pre=pre.slice(0,-1); while(suf&&!s2.endsWith(suf)) suf=suf.slice(1); }
+  pre=pre.replace(/[A-Za-z0-9]+$/,""); suf=suf.replace(/^[A-Za-z0-9]+/,"");   // cut at a separator, never inside a word or number
+  const out=ids.map(s2=>s2.slice(pre.length, s2.length-suf.length)); return out.every(Boolean)&&new Set(out).size===ids.length? [pre,suf] : ["",""]; }
 function apParseGenes(){ const want=parseSymbols(el("apgenes").value), g=[], miss=[];
   want.forEach(w=>{ const i=nameToIdx[w.toLowerCase()]??idToIdx[w.toLowerCase()]; if(i===undefined) miss.push(w); else if(!g.includes(i)) g.push(i); }); return {g, miss}; }
 function apGeneRuleNow(g){ const C=AP.choice, same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -14516,13 +14597,7 @@ function apGeneTable(){
   const D=AP.decl, res=AP.res.de, {g, miss}=apParseGenes(), gi=groupsIdx(), a=gi[D.A]||[], b=gi[D.B]||[], rule=apGeneRuleNow(g);
   el("apgrule").textContent= g.length? "recorded as: "+(rule==="typed"? "named by the investigator after the results were seen" : APGRULE[rule]) : "";
   const cnt=(idx,x)=>{ let sm=0, mx=0; for(const j of idx){ const v=CNT[x][j]; sm+=v; if(v>mx) mx=v; } return {mean:sm/idx.length, top:sm>0? mx/sm : 0}; };
-  const rows=g.map(x=>{ const called=res.q[x]<=D.fdr&&Math.abs(res.lfc[x])>=D.thr, notes=[];
-    if(!called) notes.push("not called at the declared thresholds");
-    if(res.na&&res.na[x]) notes.push(res.na[x]>=2? "no p-value in DESeq2 (count outlier)" : "no adjusted p in DESeq2 (low counts)");
-    let ca="", cb="";
-    if(HASCOUNTS&&CNT){ const A=cnt(a,x), B=cnt(b,x); ca=A.mean.toFixed(A.mean<10?1:0); cb=B.mean.toFixed(B.mean<10?1:0);
-      if(Math.max(A.mean,B.mean)<10) notes.push("few counts in both groups");
-      for(const [nm,o,n] of [[D.A,A,a.length],[D.B,B,b.length]]) if(n>=3&&o.mean>=10&&o.top>0.6) notes.push(`one ${nm} sample holds ${(100*o.top).toFixed(0)}% of the group's counts`); }
+  const rows=g.map(x=>{ const called=res.q[x]<=D.fdr&&Math.abs(res.lfc[x])>=D.thr, o=apGeneNotes(x), notes=o.notes, ca=o.ca, cb=o.cb;
     return `<tr><td>${esc(geneTitle(x))}</td><td style="text-align:right">${res.lfc[x].toFixed(2)}</td><td style="text-align:right">${fmtP(res.q[x])}</td><td>${called? (res.lfc[x]>0? "up" : "down") : "–"}</td>${HASCOUNTS? `<td style="text-align:right">${ca}</td><td style="text-align:right">${cb}</td>` : ""}<td class="footer-note">${esc(notes.join("; "))}</td></tr>`; });
   el("apgtable").innerHTML=(g.length? `<table class="tbl" style="font-size:12px"><tr><th>Gene</th><th>log₂FC</th><th>FDR</th><th>called</th>${HASCOUNTS? `<th>mean count, ${esc(D.A)}</th><th>mean count, ${esc(D.B)}</th>` : ""}<th>to check before showing it</th></tr>${rows.join("")}</table>` : "")
     +(miss.length? `<div class="warnchip" style="margin-top:4px">Not found among the tested genes: ${esc(miss.slice(0,8).join(", "))}${miss.length>8? "…" : ""}</div>` : "")

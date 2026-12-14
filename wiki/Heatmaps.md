@@ -4,7 +4,7 @@
 
 | Setting | Options |
 |---|---|
-| Rows | Top 25, 50, 100 or 200 most variable genes, top DE genes of the current contrast, or a gene list sent from the DE tab (volcano or MA selection, Venn region) |
+| Rows | Top 25, 50, 100 or 200 most variable genes (among the better-expressed half of the kept genes; [Quality control](Quality-Control.md#most-variable-genes)), top DE genes of the current contrast, or a gene list sent from the DE tab (volcano or MA selection, Venn region) |
 | Row order | Hierarchical clustering, or k-means with k chosen by the largest mean silhouette (auto) or set by the user (2 to 12) |
 | Columns | Sample labels or group labels |
 

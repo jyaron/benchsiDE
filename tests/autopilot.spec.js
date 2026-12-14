@@ -25,15 +25,19 @@ test("autopilot: declare, acknowledge, choose, figures, PowerPoint and archive",
   await page.evaluate(makeData);
   await page.waitForFunction(() => typeof nG !== "undefined" && nG > 0 && document.querySelector("#p_pca .main-svg"), null, { timeout: 60000 });
   const requests = []; page.on("request", (r) => { if (!/^(data|blob|file):/.test(r.url())) requests.push(r.url()); });
-  const before = await page.evaluate(() => ({ tab: curTab, dePlot, exp: el("expsize").value, cfg: JSON.stringify(EXPCFG), method: deMethod, inc: included.join(""), heat: [el("heatsrc").value, el("heatN").value] }));
+  const before = await page.evaluate(() => ({ tab: curTab, dePlot, exp: el("expsize").value, cfg: JSON.stringify(EXPCFG), method: deMethod, inc: included.join(""), heat: [el("heatsrc").value, el("heatN").value, el("heatord").value, el("heatK").value], disco: DISCO === null || DISCO === undefined, pw: el("pwsel").value }));
   // 1. declare
   await page.click("#apbtn");
   const decl = await page.evaluate(() => ({ shown: el("apdlg").style.display, qs: [...document.querySelectorAll("#apqs input")].map((c) => [c.dataset.q, c.disabled, c.checked]), lib: el("aplib").value, test: /DESeq2/.test(el("apbody").textContent) }));
   expect(decl.shown).toBe("flex"); expect(decl.test).toBe(true); expect(decl.lib).toBe("hallmark_mm");
-  expect(decl.qs.map((q) => q[0])).toEqual(["changes", "processes", "genes", "course", "replicate", "hubs", "fit", "robust"]);
+  expect(decl.qs.map((q) => q[0])).toEqual(["changes", "processes", "genes", "course", "replicate", "modules", "hubs", "fit", "robust"]);
   expect(decl.qs.find((q) => q[0] === "replicate").slice(1)).toEqual([true, false]);   // no comparison dataset: not offered
   expect(decl.qs.find((q) => q[0] === "hubs").slice(1)).toEqual([false, false]);       // screening: offered, not ticked
   await page.selectOption("#apB", "treated"); await page.selectOption("#apA", "control");
+  // the heatmap's rows: k-means is offered, and k only with it
+  expect(await page.evaluate(() => [el("apheatord").value, el("apheatkwrap").style.display, el("apheatn").value])).toEqual(["hier", "none", "50"]);
+  await page.selectOption("#apheatord", "kmeans"); await page.selectOption("#apheatk", "3");
+  expect(await page.evaluate(() => el("apheatkwrap").style.display)).toBe("");
   await page.click("#apnext");
   await page.waitForFunction(() => AP && (AP.step === "qc" || AP.fatal), null, { timeout: 120000 });
   // 2. the flags must be acknowledged
@@ -69,7 +73,7 @@ test("autopilot: declare, acknowledge, choose, figures, PowerPoint and archive",
     const o = { note: /named before the experiment/.test(el("apbody").textContent), btn: [...document.querySelectorAll("#apgrules button")].map((b) => b.dataset.r) };
     const res = AP.res.de, R = AP.res;
     document.querySelector('#apgrules button[data-r="fc"]').click();
-    const want = (set) => [...set].sort((a, b) => Math.abs(res.lfc[b]) - Math.abs(res.lfc[a])).slice(0, 3);
+    const want = (set) => [...set].sort((a, b) => Math.abs(res.lfc[b]) - Math.abs(res.lfc[a])).filter((g) => !apGeneNotes(g).notes.length).slice(0, 3);   // genes with a check note are passed over
     o.fc = el("apgenes").value === want(R.called.up).concat(want(R.called.dn)).map((g) => geneTitle(g)).join(" "); o.fcRule = el("apgrule").textContent;
     o.rows = document.querySelectorAll("#apgtable tr").length; o.head = document.querySelector("#apgtable tr").textContent;
     document.querySelector('#apgrules button[data-r="sets"]').click(); o.sets = parseSymbols(el("apgenes").value).length; o.setsRule = el("apgrule").textContent;
@@ -79,6 +83,8 @@ test("autopilot: declare, acknowledge, choose, figures, PowerPoint and archive",
     const low = Array.from({ length: nG }, (_, g) => g).find((g) => !(res.q[g] <= 0.05 && Math.abs(res.lfc[g]) >= 1));
     el("apgenes").value = geneTitle(low) + " notAGene"; el("apgenes").dispatchEvent(new Event("input")); o.typed = el("apgrule").textContent; o.tbl = el("apgtable").textContent;
     return o; });
+  expect(await page.evaluate(() => [deStatName("deseq2"), deStatName("voom"), deStatName("welch"), apCommonAffix(["run7_1_count", "run7_12_count", "run7_3_count"]).join("|"), apCommonAffix(["a1", "b1"]).join("|"), apCommonAffix(["s10", "s11"]).join("|")]))
+    .toEqual(["Wald statistic", "moderated t", "Welch t", "run7_|_count", "|", "|"]);   // names are cut at a separator, never inside a word or number
   expect(gs.note).toBe(true); expect(gs.btn).toEqual(["p", "fc", "sets", "sel", "cmp"]);
   expect(gs.fc).toBe(true); expect(gs.fcRule).toMatch(/recorded as: the largest \|log₂FC\| among the called genes/); expect(gs.rows).toBe(7); expect(gs.head).toMatch(/Gene.*log₂FC.*FDR.*called.*mean count, control.*mean count, treated.*to check/);
   expect(gs.sets).toBeGreaterThanOrEqual(2); expect(gs.sets).toBeLessThanOrEqual(9); expect(gs.setsIn).toBe(true); expect(gs.setsRule).toMatch(/smallest p in each gene set shown/);
@@ -98,7 +104,7 @@ test("autopilot: declare, acknowledge, choose, figures, PowerPoint and archive",
     return o;
   });
   expect(fig.skipped).toEqual([]); expect(fig.shown).toBe(fig.figs.length);
-  expect(fig.figs.map((f) => [f.id, f.label])).toEqual([["changes", "Figure 1"], ["processes", "Figure 2"], ["genes", "Figure 3"], ["course", "Figure 4"], ["fit", "Supplementary Figure S1"], ["robust", "Supplementary Figure S2"]]);
+  expect(fig.figs.map((f) => [f.id, f.label])).toEqual([["changes", "Figure 1"], ["processes", "Figure 2"], ["genes", "Figure 3"], ["course", "Figure 4"], ["modules", "Figure 5"], ["fit", "Supplementary Figure S1"], ["robust", "Supplementary Figure S2"]]);
   for (const f of fig.figs) {
     expect(Math.abs(f.w - 174 / 25.4 * 300), f.id).toBeLessThanOrEqual(2); expect(f.wmm, f.id).toBeCloseTo(174, 1); expect(f.hmm, f.id).toBeLessThanOrEqual(240);
     expect(f.P.map((p) => p.l).join(""), f.id).toBe("abcdefghi".slice(0, f.P.length)); for (const p of f.P) expect(p, f.id + p.l).toMatchObject({ ok: true, in: true, cap: true });
@@ -107,7 +113,11 @@ test("autopilot: declare, acknowledge, choose, figures, PowerPoint and archive",
   const by = Object.fromEntries(fig.figs.map((f) => [f.id, f]));
   expect(by.changes.P.length).toBe(3); expect(by.processes.P.length).toBe(4); expect(by.genes.P.length).toBe(2); expect(by.fit.P.length).toBe(4); expect(by.robust.P.length).toBe(3); expect(by.course.P.length).toBe(3);
   expect(by.processes.cap).toMatch(/genes up in treated vs control[^)]*\(Hallmark[\s\S]*chosen by the investigator/); expect(by.processes.cap).toMatch(/genes down in treated vs control[\s\S]*those with the smallest p/);
-  expect(by.genes.cap).toMatch(/Genes chosen by the investigator/); expect(by.fit.cap).toMatch(/Quality-control flags acknowledged by the investigator: .*3 samples in the smaller group/);
+  expect(by.genes.cap).toMatch(/Genes chosen by the investigator/);
+  // statistics of the declared test on the gene panels, k-means rows in the heatmap, and the Discovery figure
+  expect(by.genes.cap).toMatch(/log₂FC -?\d+\.\d\d, Wald statistic -?\d+\.\d\d, p [\d.e-]+, FDR [\d.e-]+ \(treated vs control\)/); expect(by.genes.cap).toMatch(/The bracket joins control and treated and carries the log₂ fold change and the adjusted p \(FDR\) of the declared comparison/);
+  expect(by.changes.cap).toMatch(/k-means/i); expect(fig.log).toMatch(/Heatmap: 50 genes, rows by k-means \(k = 3\)/);
+  expect(by.modules.P.length).toBeGreaterThanOrEqual(1); expect(by.modules.cap).toMatch(/Module screen \(Discovery\) on the 6 samples of treated and control/); expect(by.modules.cap).toMatch(/CAMERA competitive test/); expect(by.modules.cap).toMatch(/not a confirmatory test/); expect(by.fit.cap).toMatch(/Quality-control flags acknowledged by the investigator: .*3 samples in the smaller group/);
   // the decision log: declared, flags, acknowledgement, choices (the changes marked), figures, in that order
   const kinds = [...fig.log.matchAll(/\] ([A-Z]+):/g)].map((m) => m[1]);
   expect(kinds).toEqual(["DECLARED", "RUN", "FLAGS", "ACKNOWLEDGED", "CHOICES", "FIGURES"]);
@@ -128,10 +138,10 @@ test("autopilot: declare, acknowledge, choose, figures, PowerPoint and archive",
     expect(s.arial).toBeGreaterThan(s.n); expect(s.other).toBe(false); expect(s.scale).toBe(1); expect(s.notes).toBe(true); });
   // the archive, and the downloads from the dialog
   const zip = await page.evaluate(async () => Object.keys((await JSZip.loadAsync(await apZipBlob())).files).sort());
-  for (const f of ["README.txt", "captions.txt", "decision_log.txt", "methods.txt", "session.json", "autopilot_treated_vs_control.pptx", "figures/Figure_1_changes.png", "panels/Figure_2_processes_a.png", "tables/Figure_1_changes_differential_expression.csv", "tables/Figure_2_processes_gsea.csv", "tables/Supplementary_Figure_S2_robust_robustness.csv"]) expect(zip).toContain(f);
+  for (const f of ["README.txt", "captions.txt", "decision_log.txt", "methods.txt", "session.json", "autopilot_treated_vs_control.pptx", "figures/Figure_1_changes.png", "panels/Figure_2_processes_a.png", "tables/Figure_1_changes_differential_expression.csv", "tables/Figure_2_processes_gsea.csv", "tables/Supplementary_Figure_S2_robust_robustness.csv", "tables/Figure_1_changes_heatmap_clusters.csv", "tables/Figure_3_genes_gene_panels.csv", "tables/Figure_5_modules_modules.csv"]) expect(zip).toContain(f);
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#appptx")]); expect(dl.suggestedFilename()).toBe("autopilot_treated_vs_control.pptx");
   // the session is as it was, apart from the declared comparison, and nothing was requested from a server
-  const after = await page.evaluate(() => ({ tab: curTab, dePlot, exp: el("expsize").value, cfg: JSON.stringify(EXPCFG), method: deMethod, inc: included.join(""), heat: [el("heatsrc").value, el("heatN").value] }));
+  const after = await page.evaluate(() => ({ tab: curTab, dePlot, exp: el("expsize").value, cfg: JSON.stringify(EXPCFG), method: deMethod, inc: included.join(""), heat: [el("heatsrc").value, el("heatN").value, el("heatord").value, el("heatK").value], disco: DISCO === null || DISCO === undefined, pw: el("pwsel").value }));
   expect(after).toEqual(before); expect(requests).toEqual([]);
   // closing keeps the run; a new declaration after results were seen says so in its log
   await page.keyboard.press("Escape"); expect(await page.evaluate(() => el("apdlg").style.display)).toBe("none");

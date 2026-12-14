@@ -230,7 +230,7 @@ A validation study of 3,403 checks on six public datasets, including null-data c
 
 ## Hub across datasets: calibration on public psoriasis data
 
-Discovery dataset GSE54456 (psoriasis vs normal skin, 171 samples); comparison datasets GSE121212 (PSO lesional vs non-lesional, 54), GSE186063 (lesion vs non-lesion, 54) and GSE83645 (psoriasis vs uninvolved, 25). Neighbourhoods of 15 partners among the 2,000 most variable genes. Parity of the statistics with WGCNA 1.74, RobustRankAggreg and scipy is in the external validation table above and in `validation/study/hub_across_datasets.md`.
+Discovery dataset GSE54456 (psoriasis vs normal skin, 171 samples); comparison datasets GSE121212 (PSO lesional vs non-lesional, 54), GSE186063 (lesion vs non-lesion, 54) and GSE83645 (psoriasis vs uninvolved, 25). Neighbourhoods of 15 partners among the 2,000 most variable genes. This calibration was run before release 1.0.0 restricted the most variable genes to the better-expressed half of the kept genes; it was not repeated with the new choice, which changes which genes are screened and not the statistics. Parity of the statistics with WGCNA 1.74, RobustRankAggreg and scipy is in the external validation table above and in `validation/study/hub_across_datasets.md`.
 
 | Check | Expected under the null | Result | Consequence |
 |---|---|---|---|

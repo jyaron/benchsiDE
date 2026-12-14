@@ -1382,7 +1382,7 @@ def summary_figure_caption():
     R = [json.loads(l[2:]) for l in o.split("\n") if l.startswith("R ")]
     if not R: return False, {"error": o[-600:]}
     r = R[0]
-    ok = (r["none"]["use"] is False and "most variable genes, hierarchically clustered" in r["none"]["c"] and r["none"]["d"].startswith("K-means")
+    ok = (r["none"]["use"] is False and "most variable genes among the better-expressed half of the kept genes, hierarchically clustered" in r["none"]["c"] and r["none"]["d"].startswith("K-means")
           and r["ora"]["use"] and "over-representation (hypergeometric test)" in r["ora"]["d"] and "colour the FDR" in r["ora"]["d"]
           and r["modeS"] == "samples" and r["gseaS"]["use"] and "sample permutation" in r["gseaS"]["d"] and "gene permutation" not in r["gseaS"]["d"] and "colour the FDR" in r["gseaS"]["d"]
           and r["modeG"] == "genes" and "gene permutation, used for ranking only" in r["gseaG"]["d"] and "nominal p-value" in r["gseaG"]["d"]

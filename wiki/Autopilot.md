@@ -8,7 +8,7 @@ Autopilot adds orchestration, not statistics. Every panel is a plot of the tabs,
 
 | Step | What happens |
 |---|---|
-| 1. Declare | You choose the two groups, the FDR and \|log₂FC\| thresholds, the questions, the gene-set library with the sizes of the sets tested (10 to 500 genes by default) and the figure format. The window states which group a positive log₂ fold change refers to; if the group named as the reference reads like a treatment and the other like a control, it says so and offers **Swap the two groups**. The test, covariates and variance model are those set in the Differential Expression tab and are shown; to change them, close the window and change them there. Nothing has been computed yet. |
+| 1. Declare | You choose the two groups, the FDR and \|log₂FC\| thresholds, the questions, the gene-set library with the sizes of the sets tested (10 to 500 genes by default), the heatmap of the top genes (25 to 200 genes; rows ordered by hierarchical clustering or grouped into k-means clusters, with k chosen by silhouette or set from 2 to 8) and the figure format. The window states which group a positive log₂ fold change refers to; if the group named as the reference reads like a treatment and the other like a control, it says so and offers **Swap the two groups**. The test, covariates and variance model are those set in the Differential Expression tab and are shown; to change them, close the window and change them there. Nothing has been computed yet. |
 | 2. Check | The analyses run. The window then shows the number of genes called and the quality-control flags. If there is a flag, the figures cannot be made until you tick that you have read the flags. To act on a flag instead (exclude a sample, change the test), close the window, make the change and start again. |
 | 3. Choose | You choose what is shown: the gene sets of each enrichment panel and the genes of the gene panels (see *Choosing the genes of the gene panels*). The entries ticked at the start are the defaults: for over-representation the sets with the smallest p; for GSEA the four sets with the largest positive and the four with the largest negative normalized enrichment score among those at FDR ≤ 0.05, because many sets share the smallest p a permutation test can give. |
 | 4. Figures | Every panel is drawn at its printed size. The window shows each figure with its draft caption and the decision log, and offers the downloads. |
@@ -22,11 +22,20 @@ Autopilot adds orchestration, not statistics. Every panel is a plot of the tabs,
 | Which genes should be shown? | One panel per gene (up to nine), with the log₂FC and FDR of the comparison in the caption | always |
 | How does it unfold? (for unordered groups: How do the other groups compare?) | Patterns across the groups, the course volcano and the genes called in each comparison, each group against the reference group of the declared comparison ([Patterns and clustering](Patterns-and-Clustering.md)) | three or more groups with two or more samples each |
 | Does it replicate? | Fold-change agreement with each of the first two comparison datasets, the meta-analysis volcano and a forest plot of the chosen genes | a comparison dataset is loaded, with its two groups chosen in the Compare datasets tab |
+| Do gene families or gene sets move together? | The [Discovery screen](Discovery-Screen.md) on the samples of the two declared groups: the module volcano with the leading modules named, and the scores of the 20 leading modules in every sample. The caption says how many modules reach FDR ≤ 0.05 and, if none does, how many have p ≤ 0.01 against the number expected by chance | always; the screen uses gene families, curated groups and the loaded gene-set library, as ticked in the Discovery tab |
 | Is it coordinated? | Connectivity against differential expression, and a network of the most connected differentially expressed genes | always; not ticked by default, because hub ranking from few samples is a screen |
 | Is the data fit to compare? (supplementary) | Library sizes, PCA, sample correlation, p-value histogram | always |
 | Does it hold up? (supplementary) | The comparison under the other tests (and without the covariates), the number of calls across thresholds, and the share of the calls kept when each sample is left out | always |
 
 A question whose analysis gives nothing to show (for example no gene set chosen) is left out and named under **Not made**.
+
+## Statistics on the gene panels
+
+Each gene panel carries the declared test: a bracket from the reference group to the tested group with the log₂ fold change and the adjusted p (FDR) above it. The caption gives log₂FC, the test statistic, p and FDR for every panel, and the same numbers are saved as `gene_panels.csv`. The other groups are drawn without a test. The pairwise Welch brackets of the Gene Explorer are not drawn in Autopilot, so that a panel does not show two kinds of test.
+
+## The heatmap
+
+"What changes?" ends with a heatmap of the genes with the smallest p. In step 1 you choose how many genes and how the rows are ordered. With k-means the genes are grouped into k clusters of similar profile across the samples, the clusters are marked beside the rows, and the members of each cluster are saved as `heatmap_clusters.csv` with their log₂FC and FDR. The choice is written into the decision log.
 
 ## Choosing the genes of the gene panels
 
@@ -36,7 +45,7 @@ A gene panel shows the samples behind one point of the volcano plot. Genes picke
 |---|---|---|
 | Genes named before the experiment: the gene knocked out or treated, known markers of the model, the genes of the hypothesis | Type the names, whether or not the genes are called. State in the paper that they were chosen in advance; Autopilot cannot know that | named by the investigator after the results were seen |
 | **Smallest p** (the default) | The 3 called genes up and the 3 down with the smallest p | the default |
-| **Largest change** | The 3 called genes up and the 3 down with the largest \|log₂FC\| | rule: largest \|log₂FC\| among the called genes |
+| **Largest change** | The 3 called genes up and the 3 down with the largest \|log₂FC\| among those without a note in the table below (enough counts, no single sample or split group behind the change) | rule: largest \|log₂FC\| among the called genes that pass the checks of the gene table |
 | **From the gene sets ticked above** | For each gene set ticked for the enrichment panels, in order, its called gene with the smallest p, until 9 genes | rule: the called gene with the smallest p in each gene set shown |
 | **Selected on the volcano plot** | The genes selected by box or lasso in the Differential Expression tab (the 9 with the smallest p) | genes selected by the investigator on the volcano plot |
 | **Multi-gene comparison list** | The list collected in the Gene Explorer | the investigator's multi-gene comparison list |
@@ -49,6 +58,7 @@ The table under the list gives, for each gene, the log₂FC and FDR of the decla
 |---|---|
 | not called at the declared thresholds | the panel will show a gene that the analysis does not call; right for a gene named in advance, misleading otherwise |
 | few counts in both groups | the mean count is below 10 in both groups; the fold change rests on very few reads |
+| the samples of a group disagree | in a group with a mean of at least 10 counts, the standard deviation of the raw counts exceeds the mean: some samples have many reads and others almost none |
 | no adjusted p in DESeq2 | the gene is below the independent-filtering threshold or was flagged as a count outlier |
 | one sample holds most of a group's counts | more than 60% of the group's counts come from one sample; look at the panel before using it |
 
@@ -63,6 +73,7 @@ The flags are those of the Overview & QC tab (low depth, a group with one sample
 | p-values near one | more than 20% of the p-values lie above 0.9 |
 | Unadjusted covariates | covariates are selected with the Welch t, which does not adjust for them |
 | Large changes not called | genes with \|log₂FC\| ≥ 4 and almost no counts in one group are not called by the declared test; the genes are named ([Differential expression](Differential-Expression.md#genes-that-switch-on-or-off)) |
+| Depth drives the main axis of variation | the first principal component of the most variable genes follows library size ([Quality control](Quality-Control.md)). The hub figure then carries a caution in its caption, because it screens the same genes |
 | Calls depend on single samples | leaving out one sample keeps less than half of the calls (only when **Does it hold up?** is ticked) |
 | Gene-set analysis failed | none of the three gene-set analyses gave a result |
 
@@ -117,7 +128,7 @@ A figure taller than the page is reduced to fit, with its type reduced in propor
 
 Composed figures and panels are raster images. For a vector version of a single panel, save it from its tab as SVG ([Figures and exports](Figures-and-Exports.md)).
 
-In the enrichment panels the direction is written in the title ("Genes up in *B*"), names longer than about 24 characters are wrapped onto two lines, and the panel is as tall as its rows need. On the PCA of the quality-control figure the samples are labelled only when there are 12 or fewer. Gene-set names of the MSigDB form (`HALLMARK_TNFA_SIGNALING_VIA_NFKB`) are written without the collection prefix and in lower case, except short words and words with digits, which are mostly gene names ("TNFA signaling via NFKB"). The tables keep the original names.
+In the enrichment panels the direction is written in the title ("Genes up in *B*"), names longer than about 24 characters are wrapped onto two lines, and the panel is as tall as its rows need. On the PCA of the quality-control figure the samples are labelled only when there are 12 or fewer. Group names that do not fit under a gene panel are slanted. In the leave-one-out panel the sample names are written without a beginning and ending common to all of them, and the caption says which. Axis titles and captions name the statistic of the declared test (Wald statistic for DESeq2, moderated t for the limma tests, Welch t). Gene-set names of the MSigDB form (`HALLMARK_TNFA_SIGNALING_VIA_NFKB`) are written without the collection prefix and in lower case, except short words and words with digits, which are mostly gene names ("TNFA signaling via NFKB"). The tables keep the original names.
 
 ## What Autopilot leaves behind
 
