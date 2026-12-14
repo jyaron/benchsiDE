@@ -400,7 +400,7 @@ Candidate modules can be gene families (genes sharing a symbol prefix), sets fro
 
 ### Step 3. Run
 
-Click **Run discovery**. For two-group designs, each module is tested with CAMERA, which adjusts for correlation between genes. For designs with more groups, seeded permutation tests are used and the inter-gene correlation is displayed for each module.
+Click **Run discovery**. For two-group designs, each module is tested with CAMERA, which adjusts for correlation between genes. **Inter-gene correlation** chooses how: *estimated per module* (the default, calibrated) or *fixed at 0.01* (limma's default; more modules pass, but modules whose members are correlated are over-called, and the result carries a warning and the estimated-correlation p beside each module). For designs with more groups, seeded permutation tests are used and the inter-gene correlation is displayed for each module.
 
 ### Step 4. Read the result correctly
 

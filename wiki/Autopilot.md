@@ -17,12 +17,12 @@ Autopilot adds orchestration, not statistics. Every panel is a plot of the tabs,
 
 | Question | Figure | Offered when |
 |---|---|---|
-| What changes? | Volcano plot, MA plot, heatmap of the 50 top genes of the comparison | always |
+| What changes? | Volcano plot, MA plot, heatmap of the top genes of the comparison (50 unless changed in step 1) | always |
 | Which processes? | Over-represented gene sets among the genes up and among the genes down, GSEA of all genes, and the running scores of four GSEA sets (the two largest scores in each direction) | a built-in library exists for the species, or a GMT file is loaded |
-| Which genes should be shown? | One panel per gene (up to nine), with the log₂FC and FDR of the comparison in the caption | always |
+| Which genes should be shown? | One panel per gene (up to nine), each with a bracket carrying the log₂FC and FDR of the comparison | always |
 | How does it unfold? (for unordered groups: How do the other groups compare?) | Patterns across the groups, the course volcano and the genes called in each comparison, each group against the reference group of the declared comparison ([Patterns and clustering](Patterns-and-Clustering.md)) | three or more groups with two or more samples each |
 | Does it replicate? | Fold-change agreement with each of the first two comparison datasets, the meta-analysis volcano and a forest plot of the chosen genes | a comparison dataset is loaded, with its two groups chosen in the Compare datasets tab |
-| Do gene families or gene sets move together? | The [Discovery screen](Discovery-Screen.md) on the samples of the two declared groups: the module volcano with the leading modules named, and the scores of the 20 leading modules in every sample. The caption says how many modules reach FDR ≤ 0.05 and, if none does, how many have p ≤ 0.01 against the number expected by chance | always; the screen uses gene families, curated groups and the loaded gene-set library, as ticked in the Discovery tab |
+| Do gene families move together? | The [Discovery screen](Discovery-Screen.md) on the samples of the two declared groups, with gene families and curated gene groups as modules (the gene-set library is not screened here; the processes question tests it). A figure is made only if at least one module reaches FDR ≤ 0.05: the module volcano with up to six modules named, and the scores of the modules at FDR in every sample, with the samples ordered and labelled by group. If no module reaches FDR ≤ 0.05, no figure is made; the question is listed as not answered with the number of modules tested, the number at p ≤ 0.01 and the number expected by chance, and the same sentence goes into the decision log. Table: `modules.csv` | always |
 | Is it coordinated? | Connectivity against differential expression, and a network of the most connected differentially expressed genes | always; not ticked by default, because hub ranking from few samples is a screen |
 | Is the data fit to compare? (supplementary) | Library sizes, PCA, sample correlation, p-value histogram | always |
 | Does it hold up? (supplementary) | The comparison under the other tests (and without the covariates), the number of calls across thresholds, and the share of the calls kept when each sample is left out | always |
@@ -35,7 +35,7 @@ Each gene panel carries the declared test: a bracket from the reference group to
 
 ## The heatmap
 
-"What changes?" ends with a heatmap of the genes with the smallest p. In step 1 you choose how many genes and how the rows are ordered. With k-means the genes are grouped into k clusters of similar profile across the samples, the clusters are marked beside the rows, and the members of each cluster are saved as `heatmap_clusters.csv` with their log₂FC and FDR. The choice is written into the decision log.
+"What changes?" ends with a heatmap of the genes with the smallest p. Every gene is named: with 100 or 200 genes the rows are lower than a line of type, so the names stand in two or three columns beside the rows, each joined to its row by a hairline. In step 1 you choose how many genes and how the rows are ordered. With k-means the genes are grouped into k clusters of similar profile across the samples, the clusters are marked beside the rows, and the members of each cluster are saved as `heatmap_clusters.csv` with their log₂FC and FDR. The choice is written into the decision log.
 
 ## Choosing the genes of the gene panels
 
