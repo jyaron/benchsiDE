@@ -89,7 +89,7 @@ The in-app self-test was run by the author in Chrome 154 on macOS with the GSE54
 
 ## Not assessed
 
-Behaviour in other browsers (Firefox, Safari, Edge) and the browser run of the external validation and of the full analysis workflow; DESeq2 and edgeR quasi-likelihood (used for comparison only, not implemented); Discovery on designs with more than two groups beyond the permutation floor; every plot's Excel export. Each part's own limits are listed in its report.
+Behaviour in other browsers (Firefox, Safari, Edge) and the browser run of the external validation and of the full analysis workflow; edgeR quasi-likelihood (used for comparison only, not implemented; DESeq2 was added as an option after this study and is validated separately, see VALIDATION.md, "DESeq2"); Discovery on designs with more than two groups beyond the permutation floor; every plot's Excel export. Each part's own limits are listed in its report.
 
 ## Reproducing
 

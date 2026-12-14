@@ -6,7 +6,7 @@ All QC displays are on the Overview & QC tab and use only the included samples.
 |---|---|---|
 | Library size | Column totals | Samples far below the others |
 | Detected genes | Genes with CPM ≥ 1 per sample | Low complexity or degraded samples |
-| PCA | Top 2,000 variable genes, log₂ scale | Separation by group; outliers; batch structure |
+| PCA | Top 2,000 variable genes, log₂ scale. For an ordered numeric design (time, dose) the group means are joined in order with arrowheads; untick **path through the group means, in order** to remove them | Separation by group; outliers; batch structure; for a time course, whether the samples return towards the start |
 | PC loadings | Genes driving each component | Whether a component reflects biology or artifact |
 | MDS | limma plotMDS convention (leading log₂FC, top 500 genes per pair) | Same structure as PCA from a different distance |
 | Sample dendrogram | Correlation distance, average linkage | Samples joining the wrong branch |

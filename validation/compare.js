@@ -225,6 +225,28 @@ function runExternalValidation(M, D, REF) {
     ok("workflow article, TREAT: LP vs Basal, ML vs Basal and shared genes (exact)", 3, absMax([sLP.size, sML.size, both], REF.article.venn), 0);
     el("selA").value = "Basal"; el("selB").value = "LP"; }
   DETREAT = savTreat;
+  // DESeq2 (the application's transcription of DESeq2 1.50.2) against DESeq2 in R, on the kept counts:
+  // all groups, a contrast of two non-reference groups, the two groups only, 2 vs 2 (prior variance by
+  // simulation), a blocking factor and a continuous covariate
+  { const dq = (name, R0, r) => {
+      ok(`DESeq2, ${name}: Wald statistic`, G.length, absMax(at(r.tv), R0.stat), 1e-3);
+      ok(`DESeq2, ${name}: log2 fold change`, G.length, absMax(at(r.lfc), R0.lfc), 1e-3);
+      ok(`DESeq2, ${name}: p-values (relative)`, G.length, relMax(at(r.p), R0.p), 1e-2);
+      ok(`DESeq2, ${name}: dispersion prior variance (relative)`, 1, relMax([r.prior.dsq.priorVar], [R0.prior_var]), 1e-4);
+      ok(`DESeq2, ${name}: significant genes up/down (exact)`, 2, absMax(hitsOf(r), R0.hits), 0);
+      let noP = 0, noQ = 0; for (let g = 0; g < nG; g++) { if (r.na[g] >= 2) noP++; if (r.na[g] >= 1) noQ++; }
+      ok(`DESeq2, ${name}: genes without p and without adjusted p (exact)`, 2, absMax([noP, noQ], R0.na), 0); };
+    DEFIT = "all";
+    dq("all groups", REF.deseq2.full, de("deseq2", []));
+    el("selA").value = "LP"; el("selB").value = "ML"; dq("all groups, ML vs LP", REF.deseq2.full_ml_lp, de("deseq2", []));
+    el("selA").value = "Basal"; el("selB").value = "LP";
+    dq("blocking factor", REF.deseq2.full_blk, de("deseq2", ["blk"]));
+    dq("continuous covariate", REF.deseq2.full_lcov, de("deseq2", ["lcov"]));
+    DEFIT = "pair";
+    dq("two groups only", REF.deseq2.pair, de("deseq2", []));
+    const drop = ["Basal", "LP"].map(g => S.findIndex(s => s.group === g)); drop.forEach(j => { included[j] = false; });
+    dq("2 vs 2", REF.deseq2.two_vs_two, de("deseq2", []));
+    drop.forEach(j => { included[j] = true; }); DEFIT = "all"; }
   deMethod = "mod"; DECOVSEL = []; deKey = "";
   fryCheck("full design", [], REF.full_fry);
   DEFIT = savFit;

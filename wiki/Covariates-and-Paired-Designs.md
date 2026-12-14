@@ -8,6 +8,8 @@ log₂ expression ~ group + covariate₁ + covariate₂ + …
 
 and the test is on the group coefficient. Variance moderation uses the residual degrees of freedom of the adjusted model.
 
+Covariates are chosen under **adjust for** on the Differential Expression tab: one chip per design column, outlined when in use. A ticked numeric column shows how it is fitted (continuous or categorical) on its chip; hovering a chip lists the column's levels. With more than eight columns, those not in use fold behind **+ n more**.
+
 | Covariate type | Encoding |
 |---|---|
 | Categorical | Indicator columns |
@@ -46,3 +48,7 @@ benchsiDE refuses to fit, and states the reason, when:
 ## Other methods
 
 Welch t results are unadjusted. When a covariate is selected with this method, the results carry an explicit warning.
+
+## Covariates with DESeq2
+
+With DESeq2 selected the design is `~ group + covariates`. Categorical covariates enter as indicator terms and numeric covariates as one term, centred and scaled (the group contrast is unchanged by this). Samples with a missing covariate value are left out, and terms that cannot be estimated are dropped and named, as for the other tests. With a continuous covariate no two samples share a design row, so DESeq2's Cook's-distance filter does not apply, as in R. Agreement with DESeq2 in R for a blocking factor and for a continuous covariate is part of the external validation.

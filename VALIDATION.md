@@ -1,9 +1,9 @@
 # Validation
 
-benchsiDE reimplements its statistical methods in JavaScript. Each method is checked against its reference implementation (edgeR, limma, RRHO, RNASeqPower, metafor, stats, scipy or statsmodels) on inputs that anyone can obtain. Two independent checks are provided, and both run in continuous integration in Chromium, Firefox and WebKit. A randomized comparison with R is recorded in `validation/fuzz/README.md`, and engine checks on public datasets are described at the end of this document.
+benchsiDE reimplements its statistical methods in JavaScript. Each method is checked against its reference implementation (edgeR, limma, DESeq2, RRHO, RNASeqPower, metafor, stats, scipy or statsmodels) on inputs that anyone can obtain. Two independent checks are provided, and both run in continuous integration in Chromium, Firefox and WebKit. A randomized comparison with R is recorded in `validation/fuzz/README.md`, and engine checks on public datasets are described at the end of this document.
 
-1. **In-app self-test** (21 components). A deterministic synthetic dataset is regenerated in the browser and compared with embedded reference values. Any user can run it with **Validate statistics**.
-2. **External validation on public data** (70 checks). The public demo dataset in this repository (`demo/`, GEO GSE63310) is analyzed by the application and by R, and the results are compared.
+1. **In-app self-test** (23 components). A deterministic synthetic dataset is regenerated in the browser and compared with embedded reference values. Any user can run it with **Validate statistics**.
+2. **External validation on public data** (106 checks). The public demo dataset in this repository (`demo/`, GEO GSE63310) is analyzed by the application and by R, and the results are compared.
 
 Deviations are the maximum over all compared values. They are absolute unless marked relative. Counts of significant genes and kept genes must agree exactly.
 
@@ -19,6 +19,8 @@ Input: 2,000 genes by 6 samples (two groups of three) generated from a seeded ps
 | DE calls (mod) | `sum(p.adjust(p,"BH")<=0.05 & |logFC|>=1) in R` | 0 | 0 (exact) |
 | BH FDR | `stats::p.adjust(p, method="BH")` | 1.0e-18 | 1.0e-09 |
 | voom t vs limma | `limma::voom(counts, design) + lmFit + eBayes` | 1.0e-12 | 1.0e-06 |
+| DESeq2 Wald statistic vs DESeq2 (first 25 genes; mean-dispersion trend on both sides, because the parametric trend does not fit the synthetic matrix) | `DESeq(dds, fitType = "mean")`, `results(dds, alpha = 0.05)$stat` (DESeq2 1.50.2) | 4.0e-11 | 1.0e-04 |
+| DE calls (DESeq2) | counts of adjusted p ≤ 0.05 and \|log₂FC\| ≥ 1 in R (189 up, 3 down) | 0 | 0 |
 | DE calls (voom) | `R voom pipeline hit counts` | 0 | 0 (exact) |
 | CAMERA p vs limma | `limma::camera(lg, index=sets, design)` | 3.2e-14 | 1.0e-08 |
 | inter-gene correlation | `limma::interGeneCorrelation via camera()$Correlation` | 7.2e-16 | 1.0e-08 |
@@ -108,6 +110,45 @@ Settings mirrored in R: filterByExpr on all samples (16,624 genes kept); TMM nor
 The checks without the prefix "full design" use the option *variance from: these two groups only* (the model fitted to the two contrasted groups); the "full design" checks use the default, in which every group is fitted and the two groups are compared by a contrast. FRY's robust standardization depends on the basis of the residual space and therefore on sample order, so the R reference for the full-design FRY check uses the application's sample order (group A, group B, then the remaining groups).
 
 Reference versions: R 4.5.3, edgeR 4.8.2, limma 3.66.0, RRHO 1.50.0, RNASeqPower 1.50.0; metafor 5.0.1 for the meta-analysis checks.
+
+## DESeq2
+
+The DESeq2 option is a transcription of DESeq2 1.50.2 (default analysis: `DESeq()` with the Wald test, `results()` with a contrast, Cook's-distance filtering and outlier replacement, independent filtering). It was compared with DESeq2 1.50.2 in R 4.5.3 at three levels.
+
+**1. External validation (36 of the 106 checks; `validation/reference.R`, `validation/compare.js`).** The kept counts of the demo dataset (16,624 genes) are fitted by the application and by R with the same reference level, the same scaled covariates and α = 0.05. Wald statistics, log₂ fold changes and p-values are compared at the 41 reference genes; the numbers of genes called (adjusted p ≤ 0.05 and |log₂FC| ≥ 1), of genes without a p-value and of genes without an adjusted p must be equal.
+
+| Design | Called up / down in R | Without p / adjusted p | Max. deviation, Wald statistic | Max. relative deviation, p | Prior variance (relative) |
+|---|---|---|---|---|---|
+| All groups, LP vs Basal | 2,799 / 3,243 | 15 / 15 | 7.2e-12 | 7.6e-11 | 7.3e-12 |
+| All groups, ML vs LP (neither is the reference level) | 1,329 / 1,500 | 15 / 15 | 1.3e-11 | 1.2e-10 | 7.3e-12 |
+| Blocking factor (`~ group + blk`) | 2,783 / 3,212 | 0 / 0 | 3.8e-07 | 2.5e-06 | 1.3e-07 |
+| Continuous covariate (`~ group + lcov`, scaled) | 2,687 / 3,179 | 0 / 0 | 2.5e-09 | 3.1e-08 | 7.9e-10 |
+| Two groups only (3 vs 3) | 2,748 / 3,273 | 0 / 0 | 1.3e-06 | 9.7e-06 | 1.1e-06 |
+| 2 vs 2 (2 residual df; prior variance from the simulated distributions) | 2,363 / 2,948 | 0 / 0 | 2.5e-09 | 1.7e-08 | 9.9e-16 |
+
+The calls and the counts of genes without p or adjusted p are identical in all six designs. Tolerances: 10⁻³ for the Wald statistic and log₂FC, 10⁻² relative for p, 10⁻⁴ relative for the prior variance, 0 for the counts. The deviations above were measured in Chromium.
+
+**2. All genes of full analyses (run once for release 1.0.0; not part of continuous integration).** The standalone engine was compared with R over every gene, for size factors, dispersions, coefficients, standard errors, p-values, adjusted p-values and Cook's distances.
+
+| Data | Design | Genes fitted | Calls at adjusted p < 0.1 / 0.05 / 0.01 | Max. \|Δ log₂FC\| | Max. relative Δ p |
+|---|---|---|---|---|---|
+| GSE63310, all 27,179 rows | 3 groups of 3; two contrasts | 22,026 | identical | 4e-07 | 1e-03 (at p ≈ 10⁻²⁷⁵) |
+| Simulated counts, 15,300 genes | groups of 4, 8, 8, 8; depth range 7-fold; planted outliers (49 genes with replaced counts, 9 without p) | 15,300 | identical | 5e-05 | 4e-06 |
+| Same, with a blocking factor | `~ group + litter` | 15,300 | identical | 0.8 (genes without a finite estimate; see below) | 0.4 (same genes) |
+| Same, with a batch factor and a scaled numeric covariate | `~ group + batch + age` | 15,300 | identical at 0.1 and 0.05; one gene differs at 0.01 | 7.8 (same) | large (same) |
+
+Size factors agree to 10⁻¹⁵, the dispersion trend to 10⁻¹⁰ and the independent-filtering threshold exactly.
+
+**Where the application and R differ, and why.**
+
+1. *Convergence tolerance.* DESeq2 stops its dispersion search when the log posterior changes by less than 10⁻⁶. Two implementations stop at slightly different points; final dispersions agree to about 10⁻⁵ relative, which gives the differences in p above.
+2. *Starting value at the optimum.* When the starting value of a gene-wise dispersion is already at the optimum, whether DESeq2 accepts its first step depends on rounding in the log-gamma function, and the gene then follows one of two code paths. One gene in 22,026 of the demo data took the other path in the application (4.6% difference in its gene-wise estimate; 2 × 10⁻⁵ in its final dispersion).
+3. *Fallback optimizer.* For genes on which the standard iteration fails (0 to 4 per dataset without covariates) DESeq2 calls `optim` (L-BFGS-B with numerical gradients); the application uses Fisher scoring with step halving on the same penalized likelihood. Estimates agree to about 10⁻⁴ in log₂FC. If a design cell has no count at all for a gene (13 of 15,300 genes in the simulated design with a blocking factor, 142 with the numeric covariate), the likelihood has no finite maximum, and both programs report the value at which their optimizer stopped; these values differ, and neither is an estimate. The application reports how many genes took this path.
+4. *Local dispersion fit.* Not transcribed; `fitType = "mean"` is used when the parametric fit fails, and this is stated to the user. On the self-test's synthetic matrix R's default (local fit) calls 187 up and 2 down against 189 and 3 with the mean fit.
+
+**3. In-app self-test.** Two components (table in section 1).
+
+Not transcribed: the likelihood-ratio test, `lfcShrink`, `lfcThreshold`, observation weights, `fitType = "local"` and `"glmGamPoi"`, and size factors other than the median of ratios.
 
 ## Meta-analysis on public data
 
@@ -249,6 +290,6 @@ voom with covariates and TREAT were checked against limma 3.66.0 in 80 configura
 
 ## Release 1.0.0: engine checks
 
-The engine checks (`tests/engine/run_checks.py`, 33 checks) run the application's script in the JavaScriptCore shell of macOS on the public GEO datasets downloaded by `tests/engine/fetch_data.py` and on synthetic files. They repeat the external validation (70 checks) and the self-test (21 components) outside a browser, and they cover what the two checks above do not: every tab and analysis on two datasets without error or undefined value; every export file; results marked out of date after a change of samples; and the features that read data, match genes and draw figures (sequencing-service deliveries, sample-name syntax, annotation and orthologs for rat and pig, gene-set libraries for rat and pig, gene names used as given, figure export at print size). Each check is listed in `tests/engine/README.md`. They run in continuous integration on every push.
+The engine checks (`tests/engine/run_checks.py`, 35 checks) run the application's script in the JavaScriptCore shell of macOS on the public GEO datasets downloaded by `tests/engine/fetch_data.py` and on synthetic files. They repeat the external validation (106 checks) and the self-test (23 components) outside a browser, and they cover what the two checks above do not: every tab and analysis on two datasets without error or undefined value; every export file; results marked out of date after a change of samples; and the features that read data, match genes and draw figures (sequencing-service deliveries, sample-name syntax, annotation and orthologs for rat and pig, gene-set libraries for rat and pig, gene names used as given, figure export at print size). Each check is listed in `tests/engine/README.md`. They run in continuous integration on every push.
 
 The features added in 1.0.0 after the signature-transfer study do not change a statistical routine and were not compared with R; see `VALIDATION_REPORT.md` ("Release 1.0.0").

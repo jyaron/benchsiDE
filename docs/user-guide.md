@@ -194,12 +194,13 @@ With many samples the sample bar takes much of the screen. **Hide samples** hide
 
 1. Set the baseline group (left selector) to **Basal** and the comparison group (right selector) to **LP**.
 2. Set the FDR selector to **0.05** and the **|log₂FC| ≥** threshold to **1**.
-3. Choose the method **voom**.
-4. Read the result: 2,781 genes up and 3,301 down in LP relative to Basal (variance estimated from all three groups, the default; with **two groups only** it is 2,810 and 3,338).
+3. Leave the method on **DESeq2**. The application selects DESeq2 when the matrix holds raw counts, as the demo does, and the moderated t for any other input; you can change it at any time, and your choice is kept. The negative binomial models take about two seconds on the demo.
+4. Read the result: 2,799 genes up and 3,243 down in LP relative to Basal, the numbers DESeq2 1.50.2 gives in R for the same kept genes (dispersions estimated from all three groups, the default; with **two groups only** it is 2,748 and 3,273). The note under the plot gives the size factors, the dispersion trend and the number of genes without an adjusted p (15 here, flagged as count outliers by Cook's distance; they are `NA` in the export).
 5. Switch between **Volcano** and **MA plot**. Set **label top** to the number of genes to annotate, and choose whether to rank them by **p-value**, **|log₂FC|** or **π score**.
 6. To list a group of genes, set **drag to** to **select (box)** or **select (lasso)** and drag over them on the volcano or MA plot (Shift adds to the selection; double-click clears it). The table below the plot lists the selected genes with log₂FC, group means, p, FDR and the significance call; click a column header to sort. The selection is kept when you switch between volcano and MA plot. From the selection you can export a CSV, copy the gene symbols, draw a heatmap of the selected genes, or compare up to 10 of them in Gene Explorer.
-7. Open the **p-value histogram (diagnostic)** and **voom mean–variance trend** panels to check the model assumptions.
+7. Open the **p-value histogram (diagnostic)** panel to check the model assumptions (under voom, also the **voom mean–variance trend** panel).
 8. Click **Export full table (CSV)** to save all genes with log₂FC, t, p and FDR.
+9. Optional: click **voom**, limma's method for counts: 2,781 genes up and 3,301 down (with **two groups only**, 2,810 and 3,338). The two tests agree on most genes; they differ most for genes with almost no counts in one group, which DESeq2's count model calls more readily. If a voom or moderated-t result leaves such genes uncalled, the note under the plot names them. Choose the test before looking at which genes it calls. The threshold test (TREAT) is available with voom and the moderated t, not with DESeq2. Click **DESeq2** to return.
 
 
 **Variance from all groups.** With more than two groups, the default (*variance from: all groups*) fits every group and compares the two chosen groups by a contrast, as limma does. This uses all samples to estimate the variance and is usually more powerful. Choose *these two groups only* if other groups are known to be much more variable.
@@ -246,8 +247,8 @@ On the Overview & QC tab, look at the PCA. To see the data with the batch effect
 
 ### Step 4. Fit the adjusted model
 
-1. In the Differential Expression tab, choose **Moderated t (eBayes)** or, for raw counts, **voom**. Covariate adjustment is available for both; the Welch t shows an explicit unadjusted warning.
-2. Select the covariate(s) under **adjust for**. A numeric covariate with more than two distinct values (such as RIN) is fitted as a continuous slope; a categorical covariate is fitted as indicator terms.
+1. In the Differential Expression tab, keep **DESeq2** (selected for raw counts) or **Moderated t (eBayes)** (selected for other input), or choose **voom**. Covariate adjustment is available for all three; the Welch t shows an explicit unadjusted warning.
+2. Tick the covariate(s) under **adjust for**; each design column is a chip, and a chip in use is outlined. A numeric covariate with more than two distinct values (such as RIN) is fitted as a continuous slope; a categorical covariate is fitted as indicator terms. A ticked numeric chip shows this choice (**continuous** or **categorical**), so an identifier typed as numbers, such as a patient number, can be set to categorical. With more than eight columns, the ones not in use are behind **+ n more**.
 3. The note under the plot states which covariates were fitted and the residual degrees of freedom.
 
 If a covariate is confounded with the groups (for example, every control in batch 1 and every treated sample in batch 2), benchsiDE refuses to fit the model and explains why. No statistical method can separate the two effects in that case.
@@ -300,14 +301,27 @@ Click **Compute** under **Genome-wide moderated F (any group differs)**. This si
 4. **Read the heatmap.** Every clustered gene is a row, grouped by pattern, with one column per time point. Switch **heatmap shows** to **change from the first group (log₂)** to see how large the changes are, not only their shape.
 5. **Work with the genes.** Click a panel (or choose a pattern in the list) to show its genes with the time points at which each is highest and lowest, its range and its FDR. Click a column heading to sort and a row to open the gene. **Enrichment of this pattern** tests the pattern's genes for over-represented gene sets against all the clustered genes; **Export genes (CSV)** saves every gene with its pattern.
 
-### Step 5. Contrast individual time points
+### Step 5. See the whole course in one volcano
+
+**Change over the groups**, under the patterns, replaces one volcano per time point with two plots.
+
+1. **Course volcano.** Each gene is drawn once: across, the log₂ fold change of the time point at which it is farthest from the first one; up, the moderated F test across all time points. Colour shows the time point of the largest change. Click a legend entry to hide or show one time point's genes, and a point to open the gene.
+2. **Counts.** The bars give the number of genes up and down at each time point against the first, by the settings of the Differential Expression tab. Click a bar to draw that time point's ordinary volcano below; **Open this comparison in Differential Expression** takes it to that tab.
+3. **When genes change.** Set **Compare each group with** to **the group before it** to compare consecutive time points. For groups without an order, set it to the control group, so that every other group is compared with the control.
+4. **Colour by pattern** to see where the patterns of Step 4 fall on the volcano.
+
+The fold change shown is the largest of several, so it overstates a gene's typical effect; report fold changes from single comparisons. The F test is the limma-trend moderated F without covariates whatever test the comparisons use.
+
+Two further views help with a time course. In **Patterns across groups**, set **beside the panels** to **map of the genes (PCA)**: clouds that stand apart are distinct patterns, and a continuous band means the borders between patterns are arbitrary. On the Overview & QC tab the PCA joins the group means in time order with arrowheads, which shows whether the samples return towards the start.
+
+### Step 6. Contrast individual time points
 
 In the Differential Expression tab, compare each time point with baseline, then use **Run all pairs (current method)** and **Compare two contrasts** to see which responses persist and which resolve.
 
 With few replicates at baseline, genome-wide FDR can be unattainable even for large effects. See [Statistical power](../wiki/Statistical-Power.md) in the Knowledgebase.
 
 
-### Step 3. Two strains (or genotypes, treatments) over time
+### Step 7. Two strains (or genotypes, treatments) over time
 
 With a design file that has a strain column and a day column, samples are grouped by the combination (`Strain × Day`), one group per strain and day. The review step and the Differential Expression tab have buttons to switch between the combination and either factor alone; switching recomputes filtering, normalization and every statistic and keeps sample inclusion.
 
@@ -317,7 +331,7 @@ With a design file that has a strain column and a day column, samples are groupe
 ---
 
 
-### Step 6. Interaction: does a response differ between conditions?
+### Step 8. Interaction: does a response differ between conditions?
 
 For a factorial design (for example treatment × genotype, or treatment × time point), combine the two factors into one grouping under **Review → group by**, so that each group is one combination such as *Aldara_WT*. In the Differential Expression tab, the **Interaction** card tests the difference of differences (B2 − A2) − (B1 − A1):
 
@@ -495,7 +509,7 @@ Many genes have no one-to-one ortholog (for example the mouse Serpinb3a to Serpi
 ### Step 7. Hub neighbourhoods across datasets
 
 1. In the Co-expression tab, under **Network hub genes**, choose the number of variable genes and the soft power β, and click **Find hubs**.
-2. Click **neighborhood** in a hub's table row to open its **Hub neighbourhood** card: the hub and its strongest partners, with correlation computed across all samples or within groups.
+2. Click **neighborhood** in a hub's table row, or click a point on the connectivity plot and then **Neighborhood** under it, to open the **Hub neighbourhood** card: the hub and its strongest partners, with correlation computed across all samples or within groups.
 3. Click **Across datasets**. The Compare datasets tab opens the **Hub across datasets** card. Click **Analyze this neighbourhood** to answer four questions in every comparison dataset:
    1. Is the neighbourhood preserved? WGCNA module-preservation Z-scores, and a permutation p-value against random gene sets matched for differential expression.
    2. Is it a hub in every dataset? The hub's connectivity rank in each dataset.
@@ -541,21 +555,43 @@ To use such names in all analyses, tick **Use the gene names in the matrix as gi
 - **Summary figure** (header) composes four panels with a caption file: PCA, volcano or MA plot, the heatmap as currently drawn, and the enrichment dot plot when a current over-representation or GSEA result is on screen (otherwise the expression patterns). The caption states what each panel shows and the test used.
 - In the Gene Explorer, add genes with **+ Add to comparison**, then choose **Export panel figure** for a multi-panel figure with statistics (one panel per gene), or **Export this figure** for the multi-gene comparison as shown, with its significance brackets.
 
-### 10.2 Methods text
+### 10.2 Autopilot: a set of figures for one comparison
+
+**Autopilot** (header) makes one figure for each question you tick about a comparison, and saves them as a PowerPoint file with movable panels.
+
+1. **Declare.** Choose the two groups and the thresholds, tick the questions, and choose the gene-set library, the sizes of the gene sets tested (10 to 500 genes by default) and the figure format (width, 7 to 9 pt Arial, panel letters). Read the sentence that says which group a positive log₂ fold change refers to; if the groups are the wrong way round, click **Swap the two groups**. The test and covariates are those of the Differential Expression tab; set them there first. Click **Run**.
+2. **Check.** Read the number of genes called and the quality-control flags. If there are flags, tick that you have read them to continue, or close the window and deal with them (exclude a sample, change the test) before starting again.
+3. **Choose.** Tick the gene sets to show in each enrichment panel, then choose the genes of the gene panels (up to nine). Three kinds of choice hold up to a reader: genes named before the experiment (the gene knocked out, known markers of the model, the genes of your hypothesis), which you type in whether or not they are called; a rule that fits in one sentence, filled in by a button (**Smallest p**, the default; **Largest change**); and genes that carry a result of another panel (**From the gene sets ticked above**, **Selected on the volcano plot**, **Multi-gene comparison list**). The table under the box gives each listed gene's log₂FC, FDR, call and mean counts, and says what to check before showing it: not called, few counts in both groups, no adjusted p, or one sample holding most of a group's counts. What is ticked or listed at the start is the default (smallest p; for GSEA the largest scores in each direction); anything you change is recorded in the caption and in the decision log, with the rule used.
+4. **Figures.** Look through the figures and their draft captions. **Save PowerPoint (.pptx)** gives one slide per figure at its printed size: every panel is a separate picture and every panel letter a text box, so panels can be moved, resized or re-lettered, and the caption is in the slide notes. **Save everything (.zip)** adds the figures and panels as images, the tables, captions, methods text, the decision log and the session.
+
+| Question | Figure |
+|---|---|
+| What changes? | Volcano, MA plot, heatmap of the top genes |
+| Which processes? | Over-represented sets among genes up and down, GSEA, running scores |
+| Which genes should be shown? | One panel per gene |
+| How does it unfold? | Patterns, course volcano, genes called in each comparison (three or more groups) |
+| Does it replicate? | Agreement with comparison datasets, meta-analysis (comparison datasets loaded) |
+| Is it coordinated? | Connectivity against differential expression, network of candidates (screening; off by default) |
+| Is the data fit to compare? | Library sizes, PCA, sample correlation, p-value histogram (supplementary) |
+| Does it hold up? | Calls under the other tests, across thresholds, and with each sample left out (supplementary) |
+
+Autopilot leaves the Differential Expression tab on the declared comparison. The decision log separates what you declared before seeing results from what you chose afterwards; keep it with the figures.
+
+### 10.3 Methods text
 
 The **Auto-generated methods text** card on the Overview & QC tab describes exactly what you ran, with citations. It updates as you change settings. Click **Copy to clipboard** and paste it into your manuscript.
 
-### 10.3 Report
+### 10.4 Report
 
 **Generate report** (header) produces a single HTML file with results, figures, methods and citations.
 
-### 10.4 Sessions
+### 10.5 Sessions
 
 **Save session** writes a JSON file containing all settings: group assignments, names and order, design type, method, thresholds, covariates, whether gene names are used as given, clustering and Discovery settings, meta-analysis settings and the figure settings (colours, fonts, labels, export size, axes and significance style). It does not contain the expression data or the comparison datasets; add those again after loading the session. **Load session** restores them. The file records the application version, and a warning appears if you load it into a different version. **Load different data** returns to the start screen.
 
-### 10.5 DESeq2 cross-check
+### 10.6 DESeq2 in R
 
-**DESeq2 script (R)** (Differential Expression tab) downloads an R script, pre-filled with your contrast and sample selection, that runs DESeq2 on your original files.
+**DESeq2 script (R)** (Differential Expression tab) downloads an R script, pre-filled with your contrast and sample selection, that runs DESeq2 on your original files. The **DESeq2** button of the tab runs the same method in the browser on the genes kept by the filter (Tutorial A, step 3).
 
 ---
 
@@ -565,7 +601,7 @@ The **Auto-generated methods text** card on the Overview & QC tab describes exac
 
 1. Click **Validate statistics** in the header.
 2. benchsiDE regenerates fixed synthetic datasets and runs them through the same functions the tabs use; there is no separate test-only code path.
-3. The 21 components (filterByExpr, TMM, MDS, the moderated t and its empirical Bayes prior, voom, significant-gene calls, Benjamini–Hochberg FDR, the moderated F, CAMERA and its inter-gene correlation, FRY, over-representation p-values, a regression fit, the power model, and five meta-analysis models and tests) are compared with reference values computed in R (edgeR, limma, metafor, RNASeqPower), scipy and statsmodels. The badge reads **✓ all 21 components pass** when every value is within its tolerance. Click a row to see the compared values side by side.
+3. The 23 components (filterByExpr, TMM, MDS, the moderated t and its empirical Bayes prior, voom, DESeq2, significant-gene calls, Benjamini–Hochberg FDR, the moderated F, CAMERA and its inter-gene correlation, FRY, over-representation p-values, a regression fit, the power model, and five meta-analysis models and tests) are compared with reference values computed in R (edgeR, limma, DESeq2, metafor, RNASeqPower), scipy and statsmodels. The badge reads **✓ all 23 components pass** when every value is within its tolerance. Click a row to see the compared values side by side.
 4. Click **Download evidence (JSON)** to save the record, which includes your browser's engine string.
 5. If any component fails, open an issue on GitHub and attach the evidence file.
 
@@ -583,12 +619,13 @@ The repository's validation on public data is not run from the application. It c
 
 - [ ] QC reviewed; any excluded sample is justified and stated in the methods.
 - [ ] Design type matches the experiment (numeric only for ordered variables).
-- [ ] The DE method matches the data (voom or moderated t for counts).
+- [ ] The DE method matches the data (DESeq2 for raw counts, the moderated t for other input; these are the tests the application selects), and the note under the volcano plot does not name large changes that were not called.
 - [ ] Covariates are included where the design requires them, and are not confounded with the groups.
 - [ ] Groups read from sample names (automatically or by the sample-name syntax) have been checked on the review step.
 - [ ] Gene-set results state which test was used and what question it answers; for rat and pig, that the library is the human sets transferred through orthologs.
 - [ ] A comparison between species states how genes were matched (one-to-one orthologs, homology families, and gene names used as given if that option was on).
 - [ ] Discovery results are reported as hypotheses unless they survive FDR and are replicated.
 - [ ] A meta-analysis states the model and test, the number of datasets and the samples in each; with two or three datasets, any signature from the z test is reported as exploratory.
+- [ ] Figures made with Autopilot are kept with their decision log; gene sets and genes chosen by hand are described as chosen.
 - [ ] The methods text has been copied from the application after the final analysis.
 - [ ] The session file and application version are archived with the data.

@@ -1,5 +1,5 @@
 // benchsiDE CI: numerical validation and demo pipeline in real browser engines.
-// The in-app self-test regenerates a deterministic dataset and compares 21 statistical
+// The in-app self-test regenerates a deterministic dataset and compares 23 statistical
 // components against embedded edgeR, limma, scipy and statsmodels reference values.
 const { test, expect } = require("@playwright/test");
 const path = require("path");
@@ -7,7 +7,7 @@ const fs = require("fs");
 
 const PAGE = "file://" + path.resolve(__dirname, "..", "index.html");
 const OFFLINE = "file://" + path.resolve(__dirname, "..", "dist", "benchside-offline.html");
-const N_COMPONENTS = 21;
+const N_COMPONENTS = 23;
 
 async function runSelfTestOn(page, url) {
   await page.goto(url);

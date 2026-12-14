@@ -16,4 +16,4 @@ The Overview & QC tab contains **Auto-generated methods text**, which describes 
 
 ## DESeq2 companion script
 
-**DESeq2 script (R)** writes an R script for the current contrast and sample selection, for users who want a DESeq2 analysis of the same data.
+**DESeq2 script (R)** writes an R script for the current contrast and sample selection, for users who want to run DESeq2 in R on the original files (the DESeq2 option of the tab fits the genes kept by the filter).

@@ -13,6 +13,19 @@ To look at a pair in more detail, use **Open in Gene Explorer** below the pair s
 
 **Find hubs** computes soft connectivity for the most variable genes (default 2,000): the sum over all other genes of the adjacency |r|^β (unsigned) or ((r + 1)/2)^β (signed), with soft power β (default 6). This follows the WGCNA connectivity definition. Genes with the highest connectivity are listed, with their DE statistics where available.
 
+The plot above the table sets connectivity against |moderated t| of the current contrast, with differentially expressed genes in red. Genes that are both highly connected and differentially expressed (upper right) are the candidates for follow-up; high connectivity alone can come from a block of genes that varies together between samples for reasons unrelated to the contrast, including one or two unusual samples.
+
+| Action | Result |
+|---|---|
+| Click a point | Selects the gene: it is ringed and named, and the line under the plot gives its connectivity rank, log₂FC and FDR. Clicking further points adds them. Clicking the current gene again removes it. |
+| Lasso or box (plot toolbar) | Replaces the selection with the enclosed genes (at most 50, the most connected first). Double-click the plot to clear. |
+| **Neighborhood** | Opens the hub neighbourhood card for the current gene. Any screened gene can be opened this way, not only the 40 in the table. |
+| **Open in Gene Explorer** | Opens the current gene's page. |
+| **Network of selected** | Draws the network view with the selected genes as its hubs. |
+| Click a name in the list of selected genes | Makes it the current gene. |
+
+**Table lists** chooses between the 40 most connected genes and the **candidates**: the differentially expressed genes (FDR of the Differential Expression tab), most connected first. The rank column is always the rank by connectivity among all screened genes.
+
 The **scale-free diagnostic** plots log frequency against log connectivity. A high R² with a negative slope indicates an approximately scale-free network at the chosen β. A positive slope means the network is not scale-free at this β, which is common for small variable-gene subsets. The diagnostic is shown for information and is not used to choose β.
 
 
@@ -39,7 +52,7 @@ After **Find hubs**, **Draw network** shows the most connected genes as a networ
 
 | Setting | Effect |
 |---|---|
-| top hubs | number of hubs shown (10, 25, 50) |
+| hubs | the 10, 25 or 50 most connected genes, or **selected on the plot**: the genes selected on the connectivity plot |
 | partners per hub | each hub's most strongly correlated genes added as nodes (0 to 10) |
 | edges \|r\| ≥ | minimum absolute correlation for an edge |
 | strongest per gene | each gene keeps only its strongest edges (2 to 10, or all); an edge is drawn if it is among the strongest of either gene. Hubs are correlated with one another by construction, so without this limit most pairs are connected. |

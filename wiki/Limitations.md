@@ -4,8 +4,9 @@
 
 - **Small groups.** With 3 or fewer samples in a group, FDR control is approximate: in benchsiDE's calibration on random 3-versus-3 splits of healthy skin, 10–25% of splits gave at least one gene at FDR ≤ 0.05. The app shows a warning at this size.
 - **Discovery screen.** CAMERA with estimated inter-gene correlation is calibrated but has low power at small group sizes, and the screen does not use DE covariates.
-- **Covariate adjustment** is available for the moderated t and voom. Welch's test is unadjusted.
-- **No negative-binomial GLM methods.** DESeq2 and edgeR's quasi-likelihood methods are not implemented; a DESeq2 script can be exported.
+- **Covariate adjustment** is available for the moderated t, voom and DESeq2. Welch's test is unadjusted.
+- **DESeq2 is the default Wald analysis only.** No likelihood-ratio test, no fold-change shrinkage (`lfcShrink`), no threshold test; a local dispersion fit is replaced by the mean fit, and the fit uses the genes kept by the expression filter ([Differential expression](Differential-Expression.md#deseq2)). edgeR's quasi-likelihood methods are not implemented.
+- **DESeq2 runs in the page's main thread.** The page does not respond for the few seconds of the first fit of a dataset, which for raw counts happens when the Differential Expression tab is first drawn, because DESeq2 is the starting test.
 - **No mixed models.** Repeated measures are handled by fixed-effect blocking only.
 - **GSEA** permutes sample labels when about 7 samples per group are available and no covariate is selected. Otherwise it permutes genes, reports no FDR, and the table is a ranking only. Permutation p-values have a floor of 1/(permutations + 1).
 

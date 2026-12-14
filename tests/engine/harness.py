@@ -40,7 +40,11 @@ def run(app_src, body, extra="", timeout=900):
     """Run app_src + extra + body in JavaScriptCore with the DOM/Plotly stub. Uses a unique temp file (parallel-safe)."""
     import tempfile
     fd, path = tempfile.mkstemp(suffix=".js", dir=os.getcwd()); os.close(fd)
-    open(path,"w").write(STUB + app_src + "\n" + extra + "\n__drain();\ntry {\n" + body + "\n__drain();\n} catch(e) { print('RUNTIME FAIL: ' + e + '\\n' + (e.stack||'')); }\n")
+    # The checks state the test they mean (deMethod = "voom" where voom is checked) and were otherwise written with the
+    # moderated t as the test a dataset starts with, so that start is pinned here. The application's own rule (voom for
+    # raw counts) stays available as __defaultDeMethod and has its own check, default_test.
+    pin = "\nvar __defaultDeMethod = defaultDeMethod; defaultDeMethod = function(){ return 'mod'; };\n"
+    open(path,"w").write(STUB + app_src + pin + "\n" + extra + "\n__drain();\ntry {\n" + body + "\n__drain();\n} catch(e) { print('RUNTIME FAIL: ' + e + '\\n' + (e.stack||'')); }\n")
     t0 = time.time()
     try:
         o = subprocess.run([JSC, path], capture_output=True, text=True, timeout=timeout)

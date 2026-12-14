@@ -343,7 +343,8 @@ test("figure exports: caption file, colour bars and network proportions at print
   expect(r.cap).toMatch(/^Figure X\. Co-expression network/); expect(r.cap).toMatch(/Colour scale: /); expect(r.cap).toMatch(/Edges are Pearson correlations/);
   expect(r.cap).not.toMatch(/What this screen is for|scale-free/);           // notes of other parts of the card are left out
   expect(r.cap).toMatch(/Data: .*9 of 9 samples/); expect(r.cap).toMatch(/Drawn with benchsiDE/);
-  expect(r.capV).toMatch(/^Figure X\. Volcano plot: ML vs Basal\. Differential expression, ML vs Basal \(FDR ≤ 0\.05, \|log₂FC\| ≥ 1, limma-trend moderated t; Benjamini–Hochberg correction\): [\d,]+ genes up and [\d,]+ down\./);
+  expect(r.capV).toMatch(/^Figure X\. Volcano plot: ML vs Basal\. Differential expression, ML vs Basal \(FDR ≤ 0\.05, \|log₂FC\| ≥ 1, DESeq2; Benjamini–Hochberg correction\): [\d,]+ genes up and [\d,]+ down\./);   // raw counts start with voom
+  expect(await page.evaluate(() => [HASCOUNTS, deMethod, document.querySelector("#demethod button.on").dataset.m])).toEqual([true, "deseq2", "deseq2"]);
   expect(r.withCap.clicks).toBe(1); expect(r.withCap.saved.length).toBe(1); expect(r.withCap.saved[0]).toMatch(/_caption\.txt$/);
   expect(r.noCap.clicks).toBe(2); expect(r.noCap.saved.length).toBe(1);
   // colour bars: one line of type wide, at most 12 lines long, at the top of the plot
@@ -354,4 +355,171 @@ test("figure exports: caption file, colour bars and network proportions at print
   expect(r.net.svg).toBe(true); expect(r.net.H).toBeLessThan(r.net.W * 1.25);
   expect(r.net.plotH / r.net.plotW).toBeGreaterThan(0.75);   // the colour bar takes part of the width expect(r.net.plotH / r.net.plotW).toBeLessThan(1.5);
   expect(r.numlab.type).toBe("category"); expect(r.numlab.ticks).toBe(3);
+});
+
+// "adjust for": one chip per design column; how a numeric column is fitted is shown on its chip only once it is ticked,
+// and with many columns the ones not in use are folded away.
+test("covariates to adjust for are compact chips", async ({ page }) => {
+  await page.setViewportSize({ width: 1300, height: 900 });
+  await page.goto(PAGE);
+  const load = (n) => page.evaluate(([m, d, n]) => {
+    let seed = 3; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    const names = ["Sex"].concat(Array.from({ length: n - 1 }, (_, i) => "Score_" + (i + 1)));
+    const dd = d.split(/\r?\n/).filter(Boolean).map((r, i) => { const c = r.split("\t").slice(0, 2); if (!i) return c.concat(names).join("\t"); return c.concat([i % 2 ? "F" : "M"], names.slice(1).map(() => (5 + rnd() * 20).toFixed(1))).join("\t"); }).join("\n");
+    document.getElementById("normsel").value = "tmm"; document.getElementById("fmode").value = "fbe";
+    loadFromText(m, dd); GROUPTYPE = "auto"; analyzeNow(); switchTab("de");
+  }, [read("demo/GSE63310_counts.tsv"), read("demo/GSE63310_design.tsv"), n]);
+  await load(7);
+  await page.waitForFunction(() => document.querySelectorAll("#decov .covchip").length === 7, null, { timeout: 30000 });
+  const tick = (name) => page.evaluate((name) => { const c = [...document.querySelectorAll(".decovbox")].find((x) => x.value === name); c.checked = !c.checked; c.dispatchEvent(new Event("change", { bubbles: true })); }, name);
+  const state = () => page.evaluate(() => ({ sel: DECOVSEL.slice(), on: [...document.querySelectorAll(".covchip.on .decovbox")].map((c) => c.value), types: [...document.querySelectorAll(".decovtype")].filter((s) => s.offsetWidth > 0).map((s) => s.dataset.f),
+    oneLine: [...document.querySelectorAll("#decov .covchip")].every((c) => c.getBoundingClientRect().height < 34), err: (deCache && deCache.err) || null, folded: document.querySelectorAll("#decov .covmore .covchip").length, shown: [...document.querySelectorAll("#decov .covchip")].filter((c) => c.checkVisibility()).length }));
+  let s = await state();
+  expect(s.types).toEqual([]); expect(s.oneLine).toBe(true); expect(s.folded).toBe(0);
+  await tick("Sex"); await tick("Score_6");
+  s = await state();
+  expect(s.sel).toEqual(["Sex", "Score_6"]); expect(s.on.sort()).toEqual(["Score_6", "Sex"]); expect(s.types).toEqual(["Score_6"]); expect(s.err).toBeNull();
+  await tick("Score_6");
+  s = await state();
+  expect(s.sel).toEqual(["Sex"]); expect(s.types).toEqual([]);
+  // twelve columns: eight chips, the rest behind "+ 4 more"
+  await load(12);
+  await page.waitForFunction(() => document.querySelectorAll("#decov .covchip").length === 12, null, { timeout: 30000 });
+  s = await state();
+  expect(s.folded).toBe(4); expect(s.shown).toBe(8);
+  await page.evaluate(() => { document.querySelector("#decov .covmore").open = true; });
+  expect((await state()).shown).toBe(12);
+});
+
+// A course of three or more groups: one volcano for the whole course (largest change of each gene against the F test
+// across the groups), the number of genes called in each comparison, the volcano of one comparison on a click, a map
+// of the clustered genes, and the path through the group means on the sample PCA.
+test("change over the groups: course volcano, counts per comparison, gene map and PCA path", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto(PAGE);
+  await page.evaluate(([m, d]) => {
+    const dd = d.split(/\r?\n/).map((r, i) => { const c = r.split("\t"); if (!i) { c[1] = "Day"; return c.join("\t"); } if (c.length > 1) c[1] = ({ Basal: "0", LP: "02", ML: "04" })[c[1]] || c[1]; return c.join("\t"); }).join("\n");
+    document.getElementById("normsel").value = "tmm"; document.getElementById("fmode").value = "fbe";
+    loadFromText(m, dd); GROUPTYPE = "auto"; analyzeNow(); switchTab("patterns");
+  }, [read("demo/GSE63310_counts.tsv"), read("demo/GSE63310_design.tsv")]);
+  await page.waitForFunction(() => TCS && document.querySelector("#p_tcv .main-svg") && document.querySelector("#p_tcstrip .main-svg"), null, { timeout: 60000 });
+  const r = await page.evaluate(() => {
+    const T = TCS, o = {}, fdr = parseFloat(el("selFDR").value), thr = Math.abs(parseFloat(el("fcthr").value)) || 0, fF = parseFloat(el("modffdr").value);
+    o.steps = T.steps.map((s) => [s.A, s.B]);
+    // the counts of each comparison are those of the Differential Expression engine for that contrast
+    o.same = T.steps.every((s) => { const res = runContrast(s.A, s.B); let up = 0, dn = 0; for (let g = 0; g < nG; g++) if (res.q[g] <= fdr && Math.abs(res.lfc[g]) >= thr) { if (res.lfc[g] > 0) up++; else dn++; } return up === s.up && dn === s.dn && up + dn > 0; });
+    // each gene is placed at the comparison of its largest change, and every gene is drawn once
+    let ok = true, n = 0; for (let g = 0; g < nG; g++) { const a = T.steps.map((s) => Math.abs(s.lfc[g])), b = a.indexOf(Math.max(...a)); if (T.peak[g] !== b || T.x[g] !== T.steps[b].lfc[g]) ok = false; if (MODF.q[g] <= fF && Math.abs(T.x[g]) >= thr) n++; }
+    o.peakOK = ok; const tv = el("p_tcv").data; o.drawn = tv.reduce((s, t) => s + t.x.length, 0) === nG; o.coloured = tv.slice(1).reduce((s, t) => s + t.x.length, 0) === n && n > 0;
+    o.legend = tv.slice(1).map((t) => t.name.replace(/ \(.*$/, ""));
+    const st = el("p_tcstrip").data; o.bars = [st[0].y.slice(), st[1].y.slice()]; o.counts = T.steps.map((s) => [s.up, -s.dn]);
+    o.ticks = el("p_tcstrip").layout.yaxis.ticktext.every((t) => !/^[-−]/.test(t));
+    o.hidden = el("tconewrap").style.display === "none";
+    return o;
+  });
+  expect(r.steps).toEqual([["0", "02"], ["0", "04"]]);
+  expect(r).toMatchObject({ same: true, peakOK: true, drawn: true, coloured: true, ticks: true, hidden: true });
+  expect(r.legend).toEqual(["Day 2", "Day 4"]);
+  expect(r.bars[0]).toEqual(r.counts.map((c) => c[0])); expect(r.bars[1]).toEqual(r.counts.map((c) => c[1]));
+  // one comparison's volcano, and that comparison opened in the Differential Expression tab
+  const one = await page.evaluate(async () => {
+    TCS.sel = 1; drawTCStrip(); drawTCOne(); await new Promise((s) => setTimeout(s, 200));
+    const g = el("p_tcone"), o = { shown: el("tconewrap").style.display !== "none", title: g.layout.title.text, n: g.data[0].x.length === nG, hdr: el("tconehdr").textContent, cap: plotCaption(g) };
+    el("tcopen").click(); await new Promise((s) => setTimeout(s, 300));
+    o.de = [curTab, el("selA").value, el("selB").value]; switchTab("patterns"); return o;
+  });
+  expect(one).toMatchObject({ shown: true, title: "Day 4 vs Day 0", n: true, de: ["de", "0", "04"] });
+  expect(one.hdr).toMatch(/^Day 4 vs Day 0: [\d,]+ up, [\d,]+ down$/); expect(one.cap).toMatch(/Differential expression, Day 4 vs Day 0 \(.*DESeq2/);
+  await page.waitForFunction(() => TCS && document.querySelector("#p_tcv .main-svg"), null, { timeout: 60000 });
+  // each group against the one before it; colour by pattern
+  const prev = await page.evaluate(async () => {
+    el("tcRef").value = "prev"; el("tcRef").dispatchEvent(new Event("change")); el("tcCol").value = "pat"; el("tcCol").dispatchEvent(new Event("change")); await new Promise((s) => setTimeout(s, 300));
+    return { steps: TCS.steps.map((s) => [s.A, s.B]), x: el("p_tcstrip").data[0].x.slice(), pat: el("p_tcv").data.slice(1).some((t) => /^P1 /.test(t.name)), cap: plotCaption(el("p_tcv")), saved: sessionState().pat.tcRef };
+  });
+  expect(prev.steps).toEqual([["0", "02"], ["02", "04"]]); expect(prev.x).toEqual(["0 → 2", "2 → 4"]); expect(prev.pat).toBe(true); expect(prev.saved).toBe("prev");
+  expect(prev.cap).toMatch(/each group compared with the group before it/);
+  // the map of the clustered genes replaces the heatmap; a point is a gene of the clustering
+  const map = await page.evaluate(async () => {
+    el("patSide").value = "map"; el("patSide").dispatchEvent(new Event("change")); await new Promise((s) => setTimeout(s, 300));
+    const g = el("p_patmap"), pts = g.data.filter((t) => t.mode === "markers");
+    return { heatHidden: el("p_trajheat").style.display === "none", n: pts.reduce((s, t) => s + t.x.length, 0), N: patState.top.length, k: pts.length, K: patState.order.length, labels: g.data[g.data.length - 1].text, xt: g.layout.xaxis.title.text || g.layout.xaxis.title };
+  });
+  expect(map.heatHidden).toBe(true); expect(map.n).toBe(map.N); expect(map.k).toBe(map.K); expect(map.labels).toEqual(["0", "2", "4"]); expect(String(map.xt)).toMatch(/^PC1 of the gene profiles \(\d/);
+  // the figures are exported at print size, with the axes exchanged as well
+  const exp = await page.evaluate(async () => {
+    const out = []; el("expsize").value = "mm174"; EXPCFG.pt = 8;
+    for (const id of ["p_tcv", "p_tcstrip", "p_tcone", "p_patmap"]) { const g = el(id), r = { id };
+      try { for (const flip of [false, true]) { if (flip) { toggleFlip(g); await new Promise((s) => setTimeout(s, 150)); }
+          const P = printSpec(g); r[flip ? "svgF" : "svg"] = /<svg/.test(decodeURIComponent((await Plotly.toImage(P.figure, { format: "svg", width: P.W, height: P.H })).split(",")[1])); }
+        toggleFlip(g); await new Promise((s) => setTimeout(s, 150)); r.restored = !isFlipped(id); } catch (e) { r.err = String(e); }
+      out.push(r); }
+    return out;
+  });
+  for (const r of exp) { expect(r.err, r.id).toBeUndefined(); expect(r, r.id).toMatchObject({ svg: true, svgF: true, restored: true }); }
+  // the sample PCA of an ordered design: group means joined in order, one arrow per step; the box removes them
+  await page.evaluate(() => switchTab("overview"));
+  await page.waitForFunction(() => document.querySelector("#p_pca .main-svg") && PLREG.get("p_pca") && PLREG.get("p_pca").raw, null, { timeout: 30000 });
+  const pca = await page.evaluate(async () => {
+    const g = el("p_pca"), path = () => g.data.find((t) => t.name === "group means"), arrows = () => (g.layout.annotations || []).filter((a) => a.axref === "x" && a.showarrow).length;
+    const o = { shown: el("pcatrajwrap").style.display !== "none", pts: path() ? path().x.length : 0, arrows: arrows(), cap: /group means, joined in order of Day/.test(plotCaption(g)) };
+    const P = printSpec(g); o.svg = /<svg/.test(decodeURIComponent((await Plotly.toImage(P.figure, { format: "svg", width: P.W, height: P.H })).split(",")[1]));
+    el("pcatraj").checked = false; el("pcatraj").dispatchEvent(new Event("change")); await new Promise((s) => setTimeout(s, 200));
+    o.off = [!!path(), arrows()]; return o;
+  });
+  expect(pca).toMatchObject({ shown: true, pts: 3, arrows: 2, cap: true, svg: true, off: [false, 0] });
+  // a design without an order has no path
+  await page.evaluate(([m, d]) => { loadFromText(m, d); GROUPTYPE = "auto"; analyzeNow(); switchTab("overview"); }, [read("demo/GSE63310_counts.tsv"), read("demo/GSE63310_design.tsv")]);
+  await page.waitForFunction(() => !NUMERIC && document.querySelector("#p_pca .main-svg"), null, { timeout: 60000 });
+  expect(await page.evaluate(() => [el("pcatrajwrap").style.display, el("p_pca").data.some((t) => t.name === "group means")])).toEqual(["none", false]);
+});
+
+// Hub screen: a click on the connectivity plot selects the gene instead of leaving the tab; the line under the plot
+// opens its neighbourhood or its page; the selected genes can be the hubs of the network; the table can list the
+// candidates (differentially expressed, most connected first).
+test("hub screen: points are selected, selected genes drive the network, table lists candidates", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto(PAGE);
+  await page.evaluate(([m, d]) => {
+    document.getElementById("normsel").value = "tmm"; document.getElementById("fmode").value = "fbe";
+    loadFromText(m, d); GROUPTYPE = "auto"; analyzeNow(); switchTab("de");
+  }, [read("demo/GSE63310_counts.tsv"), read("demo/GSE63310_design.tsv")]);
+  await page.waitForFunction(() => deCache && !deCache.err && document.querySelector("#p_volcano .main-svg"), null, { timeout: 60000 });
+  await page.evaluate(() => { switchTab("coexp"); el("hubM").value = "600"; el("hubrun").click(); });
+  await page.waitForFunction(() => HUBS && document.querySelector("#p_hubscatter .main-svg"), null, { timeout: 120000 });
+  const click = (g) => page.evaluate(async (g) => { el("p_hubscatter").emit("plotly_click", { points: [{ customdata: g, curveNumber: 0 }] }); await new Promise((s) => setTimeout(s, 150)); }, g);
+  const state = () => page.evaluate(() => ({ tab: curTab, sel: HUBSEL.slice(), cur: HUBCUR, bar: el("hubselbar").style.display !== "none", text: el("hubselbar").textContent.replace(/\s+/g, " "), ring: el("p_hubscatter").data[1].x.length, all: el("p_hubscatter").data[0].x.length === HUBS.rows.length }));
+  // two genes far down the connectivity ranking (not in the table of the 40 most connected)
+  const [g1, g2] = await page.evaluate(() => [HUBS.rows[100].g, HUBS.rows[200].g]);
+  expect((await state()).bar).toBe(false);
+  await click(g1); await click(g2);
+  let s = await state();
+  expect(s).toMatchObject({ tab: "coexp", sel: [g1, g2], cur: g2, bar: true, ring: 2, all: true });
+  expect(s.text).toMatch(/connectivity rank 201 of 600 .* log₂FC .* FDR .* 2 selected/);
+  // the current gene again: removed; another selected gene: made current
+  await click(g2); s = await state(); expect(s.sel).toEqual([g1]); expect(s.cur).toBe(g1);
+  await click(g2); await click(g1); s = await state(); expect(s.sel).toEqual([g1, g2]); expect(s.cur).toBe(g1);
+  // neighbourhood and Gene Explorer from the line under the plot
+  const nb = await page.evaluate(async () => { el("hubselnb").click(); await new Promise((s) => setTimeout(s, 300)); return [el("nbcard").style.display, +el("nbhub").value, curTab]; });
+  expect(nb).toEqual(["block", g1, "coexp"]);
+  // the network of the selected genes: they are its hubs
+  const net = await page.evaluate(async () => { el("hubselnet").click(); await new Promise((s) => setTimeout(s, 600));
+    return { v: el("netH").value, hubs: HUBNET.genes.filter((g, i) => HUBNET.isHub[i]).sort((a, b) => a - b), title: el("p_hubnet").layout.title.text, more: HUBNET.genes.length > 2 }; });
+  expect(net.v).toBe("sel"); expect(net.hubs).toEqual([g1, g2].sort((a, b) => a - b)); expect(net.title).toMatch(/^Co-expression network: 2 selected genes/); expect(net.more).toBe(true);
+  // a lasso replaces the selection; a deselect clears it and the network says what is missing
+  const las = await page.evaluate(async () => { const hs = el("p_hubscatter"); hs._lastDraw = 0; hs.emit("plotly_selected", { points: [5, 6, 7].map((i) => ({ curveNumber: 0, pointIndex: i })) }); await new Promise((s) => setTimeout(s, 150));
+    const a = HUBSEL.slice(), want = [5, 6, 7].map((i) => HUBS.rows[i].g); hs._lastDraw = 0; hs.emit("plotly_deselect"); await new Promise((s) => setTimeout(s, 150)); drawHubNet();
+    return { a, want, b: HUBSEL.length, bar: el("hubselbar").style.display, warn: /No genes are selected/.test(el("netinfo").textContent) }; });
+  expect(las.a).toEqual(las.want); expect(las).toMatchObject({ b: 0, bar: "none", warn: true });
+  // the table: most connected (ranks 1..40), then candidates (all differentially expressed, in order of connectivity)
+  const tab = await page.evaluate(async () => {
+    const ranks = () => [...document.querySelectorAll("#hubtable tr")].filter((r) => r.querySelector(".glink")).map((r) => [+r.cells[0].textContent, +r.querySelector(".glink").dataset.g]);
+    const k = ranks(); el("hubOrder").value = "cand"; el("hubOrder").dispatchEvent(new Event("change")); await new Promise((s) => setTimeout(s, 150)); const c = ranks(), fdr = deFDR();
+    return { k: k.map((r) => r[0]), cOK: c.length > 0 && c.every((r) => deCache.q[r[1]] <= fdr && HUBS.rows[r[0] - 1].g === r[1]), inc: c.every((r, i) => !i || r[0] > c[i - 1][0]), n: c.length,
+      first: c.length ? c[0][0] === HUBS.rows.findIndex((r) => deCache.q[r.g] <= fdr) + 1 : null, note: el("hubtablenote").textContent };
+  });
+  expect(tab.k).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
+  expect(tab).toMatchObject({ cOK: true, inc: true, first: true }); expect(tab.n).toBeLessThanOrEqual(40); expect(tab.note).toMatch(/screened genes are differentially expressed/);
+  // "Open in Gene Explorer" is the explicit way to the gene
+  await click(g1);
+  expect(await page.evaluate(async () => { el("hubselgene").click(); await new Promise((s) => setTimeout(s, 300)); return [curTab, curGene]; })).toEqual(["gene", g1]);
 });

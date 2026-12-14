@@ -5,6 +5,7 @@ benchsiDE application code is released under the GNU General Public License, ver
 | Resource | Use in benchsiDE | License | Modification | Terms verified |
 |---|---|---|---|---|
 | Plotly.js 2.32.0 | Plotting. Loaded from the Plotly CDN by `index.html`; embedded in the offline build. | [MIT](https://github.com/plotly/plotly.js/blob/master/LICENSE) | Unmodified | Bundle header |
+| PptxGenJS 4.0.1, with JSZip 3.10.1 and pako as bundled by it (`dist/pptxgen.bundle.js` of the npm package) | Writing PowerPoint files and zip archives in the browser (Autopilot). Embedded in `index.html` by `scripts/embed_pptxgen.py`, which checks the bundle against a pinned checksum. | [MIT](https://github.com/gitbrent/PptxGenJS/blob/master/LICENSE) (JSZip is dual licensed MIT or GPLv3 and is used under MIT; pako is MIT) | Unmodified | License files of the npm packages; the copyright and permission notices are reproduced with the code in `index.html` |
 | MSigDB v2024.1: Hallmark, GO BP, GO CC, GO MF and Reactome collections (human and mouse) | Built-in gene-set libraries | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Re-encoded; set membership unchanged. Rat and pig versions are derived from the human sets: each member replaced by all its rat orthologs (MGI vertebrate homology) or pig orthologs (Ensembl 116 Compara), human symbols renamed since MSigDB v2024.1 updated through NCBI Gene; sets left with no member removed (CC BY 4.0 permits adaptation with attribution) | <https://www.gsea-msigdb.org/gsea/license_terms_list.jsp> and <https://www.gsea-msigdb.org/gsea/msigdb_license_terms.jsp> (2026-10-01): CC BY 4.0 for v6.0–v7.5.1 and v2022.1 and later. Sets with additional terms (KEGG MEDICUS, CC BY-SA 4.0; other KEGG, licensed to the Broad Institute; BioCarta) are not embedded; the embedded libraries were checked to contain no KEGG or BioCarta sets. |
 | MGI (The Jackson Laboratory): MRK_ENSEMBL.rpt, MGI_EntrezGene.rpt, HOM_MouseHumanSequence.rpt, HOM_AllOrganism.rpt | Mouse identifier-to-symbol mapping, accession links, human–mouse–rat orthologs, homology families | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Subset: selected columns; re-encoded | <https://www.informatics.jax.org/mgihome/other/copyright.shtml> (2026-09-24) |
 | RGD (Medical College of Wisconsin): GENES_RAT | Rat identifier-to-symbol mapping, accession links | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Subset: selected columns; re-encoded | <https://rgd.mcw.edu/wg/disclaimer/> (2026-09-24) |
@@ -25,7 +26,7 @@ The MGI, RGD, HGNC, NCBI Gene and Ensembl data are provided by their sources "as
 
 The statistical algorithms are independent JavaScript implementations validated against their reference implementations. No source code from the reference packages is included.
 
-## Statistical routines derived from GPL software
+## Statistical routines derived from GPL and LGPL software
 
 The statistical routines of benchsiDE were written in JavaScript by transcription from the source code of the reference packages below, and are compared with those packages in the validation. benchsiDE is therefore a derivative work of them and is distributed under a compatible license, GPL-3.0-or-later.
 
@@ -34,4 +35,5 @@ The statistical routines of benchsiDE were written in JavaScript by transcriptio
 | limma (Bioconductor) | Moderated t and F, limma-trend, voom, TREAT, FRY, CAMERA, removeBatchEffect | GPL (>= 2) |
 | edgeR (Bioconductor) | filterByExpr, TMM normalization (calcNormFactors), log-CPM | GPL (>= 2) |
 | metafor (CRAN) | Random-effects and fixed-effect meta-analysis | GPL (>= 2) |
-| R (stats) | lowess | GPL-2 or GPL-3 |
+| R (stats) | lowess, loess (the local fit DESeq2 uses for small designs) | GPL-2 or GPL-3 |
+| DESeq2 1.50.2 (Bioconductor; Michael Love, Simon Anders, Wolfgang Huber and contributors) | The DESeq2 option: size factors, dispersion estimation, negative binomial GLM, Wald test, Cook's distances, outlier replacement, independent filtering. The distributions DESeq2 simulates for designs with 3 or fewer residual degrees of freedom were tabulated from R and are embedded. | LGPL (>= 3) |

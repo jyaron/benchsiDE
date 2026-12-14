@@ -96,6 +96,7 @@ In Prism, create a table of the stated type and paste or import the Prism sheet 
 
 | Export | Location | Content |
 |---|---|---|
+| Autopilot | Header | One figure per question about a declared comparison, as a PowerPoint file with movable panels and an archive with tables, captions and a decision log; see [Autopilot](Autopilot.md) |
 | Summary figure | Header | Four panels with a caption file: PCA, volcano or MA plot, heatmap as currently drawn, and the enrichment dot plot when a current over-representation or GSEA result is on screen, otherwise the expression patterns. The caption states what each panel shows and the test used. |
 | Panel figure | Gene Explorer, Discovery, Enrichment | One panel per gene with pairwise statistics; caption file |
 | Module heatmap | Discovery, Enrichment | All member genes with a module-score strip |

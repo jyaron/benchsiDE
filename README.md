@@ -17,9 +17,9 @@ benchsiDE performs normalization, differential expression, gene-set testing, mod
 | Property | Detail |
 |---|---|
 | Local computation | No server component and no upload. A Content-Security-Policy forbids the page from opening network connections. The offline build makes no network requests. |
-| Checked statistics | TMM normalization and filterByExpr (edgeR); moderated t, moderated F, voom, covariate models, TREAT, CAMERA and FRY (limma); random-effects meta-analysis (metafor); RRHO; hypergeometric, Kolmogorov–Smirnov and regression tests (scipy, statsmodels). Checked on a synthetic dataset, on the public demo dataset GSE63310, on further public datasets and by randomized comparison with R; see [VALIDATION.md](VALIDATION.md). |
-| In-browser verification | **Validate statistics** regenerates a deterministic dataset and compares 21 components with embedded reference values, listing every compared value and its tolerance. |
-| Reproducibility | Seeded randomness throughout; version-stamped session files; self-contained HTML reports; methods text generated from the settings used, with citations; DESeq2 companion script export. |
+| Checked statistics | TMM normalization and filterByExpr (edgeR); moderated t, moderated F, voom, covariate models, TREAT, CAMERA and FRY (limma); the DESeq2 Wald analysis (DESeq2); random-effects meta-analysis (metafor); RRHO; hypergeometric, Kolmogorov–Smirnov and regression tests (scipy, statsmodels). Checked on a synthetic dataset, on the public demo dataset GSE63310, on further public datasets and by randomized comparison with R; see [VALIDATION.md](VALIDATION.md). |
+| In-browser verification | **Validate statistics** regenerates a deterministic dataset and compares 23 components with embedded reference values, listing every compared value and its tolerance. |
+| Reproducibility | Seeded randomness throughout; version-stamped session files; self-contained HTML reports; methods text generated from the settings used, with citations; DESeq2 script export for R. |
 
 ## Quick start
 
@@ -39,10 +39,11 @@ The included demo dataset (`demo/GSE63310_counts.tsv`, `demo/GSE63310_design.tsv
 | Differential expression | Moderated t and voom with covariates (categorical, continuous, blocking), Welch t; fold-change threshold test (TREAT); moderated F; interaction contrasts; two-factor comparison at each time point; all-pairs contrasts, UpSet and Venn with gene lists passed to the heatmap and enrichment; sortable results table; diagnostic plots |
 | Gene Explorer | Single-gene plots with pairwise statistics; multi-gene comparison with significance marks from the DE model or Welch tests; the same gene in comparison datasets |
 | Gene-set testing | Over-representation, GSEA (sample permutation, or preranked for ranking only), FRY; MSigDB Hallmark, GO (BP, CC, MF) and Reactome for human and mouse, the same sets transferred through orthologs for rat and pig (marked as such), or any GMT file; enrichment across all contrasts; download of every tested set |
-| Patterns and heatmaps | Genes that differ between groups clustered by the shape of their profile (k-means), with a panel and a description per pattern, a heatmap grouped by pattern, a sortable gene table and enrichment of a pattern; heatmap clusters; k chosen by the user or automatically (silhouette), with a plot of k |
+| Patterns and heatmaps | Genes that differ between groups clustered by the shape of their profile (k-means), with a panel and a description per pattern, a heatmap grouped by pattern, a sortable gene table and enrichment of a pattern; a map of the clustered genes (PCA); one volcano for a whole time course with the genes called at each time point; heatmap clusters; k chosen by the user or automatically (silhouette), with a plot of k |
 | Co-expression | Gene–gene correlation with slope and p; WGCNA-style hub connectivity; network views, exportable to Cytoscape; sample traits |
 | Discovery | Module screen over gene families, HGNC gene groups and gene-set libraries; CAMERA (two groups) or seeded permutation (more groups) |
 | Cross-dataset | Any number of datasets within memory, each analysed on its own; matching by symbol, by one-to-one orthologs among human, mouse, rat and pig, or by a custom map; homology families for genes without a one-to-one ortholog; random- and fixed-effect meta-analysis (REML with Hartung–Knapp by default) with heterogeneity and leave-one-out; fold-change and t concordance, RRHO, forest plots; signature replication in other datasets; hub preservation |
+| Autopilot | One declared comparison and a set of questions (what changes, which processes, which genes, how it unfolds, whether it replicates, whether it holds up): quality-control flags that must be acknowledged, recorded choices, one figure per question at print size, a PowerPoint file with movable panels and editable panel letters, tables, captions and a decision log |
 | Output | Figures as SVG or PNG, as shown or at print size (millimetres, type in points); data workbooks arranged for GraphPad Prism; composite figures; CSV and Excel tables; HTML report; session files; methods text. Results computed on request are marked out of date when the samples, groups or contrast change. |
 
 ## Repository layout
@@ -51,6 +52,7 @@ The included demo dataset (`demo/GSE63310_counts.tsv`, `demo/GSE63310_design.tsv
 |---|---|
 | `index.html` | The application (loads Plotly.js from its CDN, pinned by an integrity hash) |
 | `scripts/build_offline.py` | Builds `dist/benchside-offline.html` with Plotly.js embedded (checksum-pinned) |
+| `scripts/embed_pptxgen.py` | Embeds PptxGenJS (PowerPoint and zip writer, checksum-pinned) in `index.html` |
 | `scripts/build_guide.py` | Builds `dist/benchside-guide.html` from `docs/user-guide.md` |
 | `scripts/build_orthology.py` | Rebuilds the pig annotation, the ortholog tables, the rat and pig members of the homology families and the rat and pig gene-set libraries from their sources |
 | `scripts/publish_wiki.sh` | Copies `wiki/` to the repository wiki |
@@ -59,7 +61,7 @@ The included demo dataset (`demo/GSE63310_counts.tsv`, `demo/GSE63310_design.tsv
 | `demo/` | Public demo dataset |
 | `validation/` | R reference script and comparison runner for the external validation; records of the validation studies; randomized comparison with R (`validation/fuzz/`) |
 | `tests/` | Playwright test suite (Chromium, Firefox, WebKit) |
-| `tests/engine/` | Engine checks: the application's script run outside a browser on public datasets (33 checks) |
+| `tests/engine/` | Engine checks: the application's script run outside a browser on public datasets (35 checks) |
 | `benchmark/` | Timing benchmark records |
 
 ## Running the tests

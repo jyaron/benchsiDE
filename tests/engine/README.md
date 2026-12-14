@@ -11,7 +11,7 @@ Design files in `designs/` were built from the GEO sample annotations; their pro
 
 | Check | What it tests |
 |---|---|
-| `core` | External validation (70 checks) and self-test (21 components) in the engine; no error on any tab |
+| `core` | External validation (106 checks, including DESeq2) and self-test (23 components) in the engine; no error on any tab |
 | `interaction` | Interaction contrasts against stored limma results on GSE143688 |
 | `cross_dataset` | Meta-analysis default, model-based intervals, homology-family dot plot over all datasets, meta-analysis ORA vs hypergeometric |
 | `figures_and_qc` | Angled-label margins, very-low-depth exclusion, module heatmap layout, volcano selection, Prism export, session round trip |
@@ -44,6 +44,7 @@ Design files in `designs/` were built from the GEO sample annotations; their pro
 | `sample_name_syntax` | Sample names made of parts: the user chooses which parts define the groups, at data loading and for comparison datasets; applied by default only when the automatic reading gives no usable groups; a design file takes over |
 | `print_size_export` | Figure export at print size: size in mm, type in points, panel fitted to the number of groups, brackets re-stacked, screen figure unchanged, PNG resolution and SVG size recorded in the file |
 | `summary_figure_caption` | Summary figure: panel d is the enrichment dot plot only for a current over-representation or GSEA result (not FRY, which draws no dot plot, and not a result that is out of date); the caption names the test that was run and describes the heatmap as drawn (gene source and row order) |
+| `default_test` | The test a dataset starts with: DESeq2 for raw counts and the moderated t for other input (DESeq2 and voom not offered); a test chosen by the user is kept when the data are analysed again; a new matrix starts from the rule again; the session records the test. The other checks run with the moderated t pinned as the starting test (harness), as they were written, and set voom where they check it |
 | `group_removal_axis` | Excluding every sample of a group removes it from the x axis of the gene plot, the multi-gene comparison, the expression patterns and the module score, and from a two-factor design's levels; categorical axes close up, numeric axes keep their values |
 
 The checks run on macOS in continuous integration (`.github/workflows/ci.yml`, job `engine`). Checks that compare with reference statistics use scipy and statsmodels.

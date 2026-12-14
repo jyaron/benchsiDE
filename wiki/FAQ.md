@@ -6,8 +6,11 @@ No. All computation happens in the browser. See [Privacy and architecture](Priva
 **Are the results the same as R?**
 For the implemented methods, yes, to the precision stated in [VALIDATION.md](../VALIDATION.md). The self-test lets you confirm this in your own browser.
 
-**Why is DESeq2 not included?**
-DESeq2 is an iterative estimation procedure (negative-binomial GLMs, dispersion shrinkage, outlier handling). A browser version that did not reproduce Bioconductor's results exactly would be misleading. The application exports a DESeq2 script for the current contrast instead.
+**Is DESeq2 included?**
+Yes, as an option of the Differential Expression tab for raw counts. It is a transcription of DESeq2 1.50.2 (default Wald analysis) and is compared with DESeq2 in R in the self-test and in the external validation: the genes called are identical on the public demo data in six designs. The differences from running R on the raw file are listed under [Differential expression](Differential-Expression.md#deseq2). A DESeq2 script for R can still be exported.
+
+**Which test should I use for counts?**
+DESeq2 is selected for counts: its count model keeps power for genes that switch on or off between groups, which voom can miss when the expressing group is variable. voom is limma's recommendation for counts and is one click away; on the demo data the two call nearly the same number of genes (6,042 and 6,082). Decide on the test before looking at which genes it calls, and report the one you used. Autopilot's "Does it hold up?" figure shows how many calls the tests share.
 
 **Should I use voom or the moderated t?**
 For raw counts, voom. The moderated t on log₂-CPM is appropriate for normalized input and gives similar results when library sizes are similar. Both accept covariates.

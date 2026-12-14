@@ -14,7 +14,7 @@ benchsiDE is a single-file application: `index.html` contains all application co
 
 ## Development
 
-Open `index.html` directly; no build step is required. `scripts/build_offline.py` and `scripts/build_guide.py` produce the files in `dist/`. The Playwright suite in `tests/` and the engine checks in `tests/engine/` are the required checks for pull requests.
+Open `index.html` directly; no build step is required. `scripts/build_offline.py` and `scripts/build_guide.py` produce the files in `dist/`. PptxGenJS (the PowerPoint and zip writer) is embedded in `index.html` between two marker comments; `scripts/embed_pptxgen.py` replaces it from the npm bundle and checks its checksum. The DESeq2 routines are in `index.html` between the comments `BEGIN DESeq2 engine` and `END DESeq2 engine`, as one self-contained block; a change there must keep the 36 DESeq2 checks of the external validation passing, and a change of the transcribed DESeq2 version needs new reference values from `validation/reference.R`. The Playwright suite in `tests/` and the engine checks in `tests/engine/` are the required checks for pull requests.
 
 ## Reporting a numerical discrepancy
 

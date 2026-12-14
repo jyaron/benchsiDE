@@ -9,6 +9,7 @@
 #   norm    TMM factors on the kept genes; edgeR log-CPM, cpm(log = TRUE, prior.count = 2)
 #   DE      moderated t with eBayes(trend = TRUE) (limma-trend); voom with its own weights
 #   DE      contrast LP vs Basal fitted on the six samples of those two groups
+#   DE      DESeq2 (Wald test) on the kept counts, for the application's DESeq2 option
 #
 # Two test covariates are defined here, because the demo design has none:
 #   lcov  log2 raw library size (continuous)
@@ -205,11 +206,37 @@ if (!is.null(wg)) {
   trait$me <- f12(meT$eigengenes[, 1]); trait$me_t <- f12(summary(lm(meT$eigengenes[, 1] ~ tz))$coefficients[2, 3])
 }
 
+# ---- DESeq2 (Love, Huber & Anders 2014) on the kept counts, as the application runs it ----
+# reference level = first group in the application's order (Basal); numeric covariates centred and scaled;
+# independent filtering at alpha = 0.05 (the application's FDR threshold); calls: padj <= 0.05 and |log2FC| >= 1
+suppressMessages(library(DESeq2))
+dsq <- function(cols, design, contrast) {
+  cd <- data.frame(g = factor(as.character(grp[cols]), levels = intersect(c("Basal","LP","ML"), unique(as.character(grp[cols])))),
+                   blk = factor(blk[cols]), lcov = as.numeric(scale(lcov[cols])))
+  dds <- suppressMessages(DESeq(DESeqDataSetFromMatrix(m[, cols], cd, design), quiet = TRUE))
+  r <- results(dds, contrast = contrast, alpha = 0.05)
+  ok <- !is.na(r$padj) & r$padj <= 0.05
+  list(stat = f12(r$stat[idx]), lfc = f12(r$log2FoldChange[idx]), p = f12(r$pvalue[idx]),
+       hits = c(sum(ok & r$log2FoldChange >= 1), sum(ok & r$log2FoldChange <= -1)),
+       na = c(sum(is.na(r$pvalue)), sum(is.na(r$padj))), prior_var = f12(attr(dispersionFunction(dds), "dispPriorVar")))
+}
+all9 <- seq_len(ncol(m)); pair2 <- c(which(grp == "Basal"), which(grp == "LP"))
+small <- c(which(grp == "Basal")[-1], which(grp == "LP")[-1])      # 2 vs 2: residual df 2, prior variance by simulation
+deseq2 <- list(
+  full       = dsq(all9, ~g, c("g", "LP", "Basal")),
+  full_ml_lp = dsq(all9, ~g, c("g", "ML", "LP")),
+  pair       = dsq(pair2, ~g, c("g", "LP", "Basal")),
+  two_vs_two = dsq(small, ~g, c("g", "LP", "Basal")),
+  full_blk   = dsq(all9, ~g + blk, c("g", "LP", "Basal")),
+  full_lcov  = dsq(all9, ~g + lcov, c("g", "LP", "Basal")))
+
 ref <- list(
   source = "Rscript validation/reference.R",
   packages = list(R = paste(R.version$major, R.version$minor, sep = "."),
                   edgeR = as.character(packageVersion("edgeR")), limma = as.character(packageVersion("limma")),
-                  RRHO = as.character(packageVersion("RRHO")), RNASeqPower = as.character(packageVersion("RNASeqPower"))),
+                  RRHO = as.character(packageVersion("RRHO")), RNASeqPower = as.character(packageVersion("RNASeqPower")),
+                  DESeq2 = as.character(packageVersion("DESeq2"))),
+  deseq2 = deseq2,
   covariates = list(lcov = f12(lcov), blk = blk, lane = as.character(lane)),
   article = art, full_voom_blk = list(t = f12(fvb$t[idx, 1]), df0 = f12(fvb$df.prior), hits = hits(topTable(fvb, coef = 1, number = Inf, sort.by = "none"))), treat_mod = treat_mod,
   n_kept = N, kept_checksum = sum(which(keep)),
