@@ -1,0 +1,2235 @@
+{
+"seed": 20261216,
+"loads": [
+{
+"name": "GSE63310",
+"factor": "celltype",
+"genes": 27179,
+"samples": 9
+},
+{
+"name": "GSE83645",
+"factor": "Cond",
+"genes": 8000,
+"samples": 25
+},
+{
+"name": "GSE54456_sub24",
+"factor": "Cond",
+"genes": 8000,
+"samples": 24
+},
+{
+"name": "GSE186063_sub30",
+"factor": "Type",
+"genes": 8000,
+"samples": 30
+},
+{
+"name": "GSE121212_sub36",
+"factor": "Group",
+"genes": 8000,
+"samples": 36
+}
+],
+"configs": [
+{
+"id": "GSE63310#0",
+"load": "GSE63310",
+"A": "ML",
+"B": "Basal",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 0,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE63310#1",
+"load": "GSE63310",
+"A": "LP",
+"B": "Basal",
+"fit": "pair",
+"cov": [
+"zMiss"
+],
+"treat": true,
+"thr": 0.5,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE63310#2",
+"load": "GSE63310",
+"A": "ML",
+"B": "LP",
+"fit": "pair",
+"cov": [
+"zCont"
+],
+"treat": true,
+"thr": 1,
+"fdr": 0.05,
+"excl": [
+"GSM1545539"
+]
+},
+{
+"id": "GSE63310#3",
+"load": "GSE63310",
+"A": "Basal",
+"B": "LP",
+"fit": "pair",
+"cov": [],
+"treat": true,
+"thr": 1,
+"fdr": 0.01,
+"excl": [
+"GSM1545544"
+]
+},
+{
+"id": "GSE63310#4",
+"load": "GSE63310",
+"A": "Basal",
+"B": "ML",
+"fit": "pair",
+"cov": [
+"lane"
+],
+"treat": true,
+"thr": 1.5,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE63310#5",
+"load": "GSE63310",
+"A": "LP",
+"B": "Basal",
+"fit": "pair",
+"cov": [
+"zAlias"
+],
+"treat": false,
+"thr": 0,
+"fdr": 0.05,
+"excl": [
+"GSM1545542",
+"GSM1545545"
+]
+},
+{
+"id": "GSE63310#6",
+"load": "GSE63310",
+"A": "ML",
+"B": "LP",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 0.58,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE63310#7",
+"load": "GSE63310",
+"A": "LP",
+"B": "Basal",
+"fit": "all",
+"cov": [
+"zPartial"
+],
+"treat": true,
+"thr": 0.5,
+"fdr": 0.01,
+"excl": [
+"GSM1545535",
+"GSM1545544",
+"GSM1545536"
+]
+},
+{
+"id": "GSE63310#8",
+"load": "GSE63310",
+"A": "LP",
+"B": "ML",
+"fit": "all",
+"cov": [
+"lane"
+],
+"treat": false,
+"thr": 2,
+"fdr": 0.01,
+"excl": [
+"GSM1545535"
+]
+},
+{
+"id": "GSE63310#9",
+"load": "GSE63310",
+"A": "LP",
+"B": "Basal",
+"fit": "all",
+"cov": [
+"zMiss"
+],
+"treat": false,
+"thr": 0,
+"fdr": 0.1,
+"excl": []
+},
+{
+"id": "GSE63310#10",
+"load": "GSE63310",
+"A": "ML",
+"B": "Basal",
+"fit": "all",
+"cov": [],
+"treat": false,
+"thr": 2,
+"fdr": 0.1,
+"excl": []
+},
+{
+"id": "GSE63310#11",
+"load": "GSE63310",
+"A": "Basal",
+"B": "ML",
+"fit": "all",
+"cov": [
+"zMiss"
+],
+"treat": true,
+"thr": 0.5,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE63310#12",
+"load": "GSE63310",
+"A": "LP",
+"B": "ML",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 1,
+"fdr": 0.01,
+"excl": [
+"GSM1545545",
+"GSM1545541",
+"GSM1545544"
+]
+},
+{
+"id": "GSE63310#13",
+"load": "GSE63310",
+"A": "ML",
+"B": "Basal",
+"fit": "all",
+"cov": [],
+"treat": false,
+"thr": 0.58,
+"fdr": 0.1,
+"excl": [
+"GSM1545542",
+"GSM1545535"
+]
+},
+{
+"id": "GSE63310#14",
+"load": "GSE63310",
+"A": "ML",
+"B": "LP",
+"fit": "all",
+"cov": [],
+"treat": false,
+"thr": 1,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE63310#15",
+"load": "GSE63310",
+"A": "LP",
+"B": "Basal",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 0,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE63310#16",
+"load": "GSE63310",
+"A": "LP",
+"B": "Basal",
+"fit": "pair",
+"cov": [
+"zCat3",
+"zAlias"
+],
+"treat": false,
+"thr": 2,
+"fdr": 0.1,
+"excl": []
+},
+{
+"id": "GSE63310#17",
+"load": "GSE63310",
+"A": "ML",
+"B": "Basal",
+"fit": "pair",
+"cov": [
+"zAlias"
+],
+"treat": false,
+"thr": 1,
+"fdr": 0.1,
+"excl": [
+"GSM1545542",
+"GSM1545545"
+]
+},
+{
+"id": "GSE63310#18",
+"load": "GSE63310",
+"A": "Basal",
+"B": "LP",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 1,
+"fdr": 0.01,
+"excl": [
+"GSM1545536",
+"GSM1545540"
+]
+},
+{
+"id": "GSE63310#19",
+"load": "GSE63310",
+"A": "Basal",
+"B": "LP",
+"fit": "all",
+"cov": [
+"zMiss"
+],
+"treat": true,
+"thr": 1,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE63310#20",
+"load": "GSE63310",
+"A": "ML",
+"B": "Basal",
+"fit": "all",
+"cov": [
+"zMiss"
+],
+"treat": true,
+"thr": 1.5,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE63310#21",
+"load": "GSE63310",
+"A": "LP",
+"B": "ML",
+"fit": "all",
+"cov": [],
+"treat": false,
+"thr": 0,
+"fdr": 0.1,
+"excl": []
+},
+{
+"id": "GSE63310#22",
+"load": "GSE63310",
+"A": "LP",
+"B": "Basal",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 2,
+"fdr": 0.1,
+"excl": [
+"GSM1545544",
+"GSM1545536"
+]
+},
+{
+"id": "GSE63310#23",
+"load": "GSE63310",
+"A": "LP",
+"B": "Basal",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 0.58,
+"fdr": 0.01,
+"excl": [
+"GSM1545544",
+"GSM1545538"
+]
+},
+{
+"id": "GSE63310#24",
+"load": "GSE63310",
+"A": "ML",
+"B": "LP",
+"fit": "all",
+"cov": [
+"zAlias"
+],
+"treat": false,
+"thr": 1,
+"fdr": 0.05,
+"excl": [
+"GSM1545540"
+]
+},
+{
+"id": "GSE63310#25",
+"load": "GSE63310",
+"A": "ML",
+"B": "LP",
+"fit": "all",
+"cov": [],
+"treat": true,
+"thr": 1.5,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE63310#26",
+"load": "GSE63310",
+"A": "LP",
+"B": "Basal",
+"fit": "all",
+"cov": [
+"zAlias"
+],
+"treat": false,
+"thr": 0.58,
+"fdr": 0.01,
+"excl": [
+"GSM1545542"
+]
+},
+{
+"id": "GSE63310#27",
+"load": "GSE63310",
+"A": "LP",
+"B": "Basal",
+"fit": "all",
+"cov": [
+"zMiss",
+"zPartial"
+],
+"treat": false,
+"thr": 0.58,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE63310#28",
+"load": "GSE63310",
+"A": "LP",
+"B": "ML",
+"fit": "pair",
+"cov": [
+"zAlias"
+],
+"treat": false,
+"thr": 1,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE63310#29",
+"load": "GSE63310",
+"A": "Basal",
+"B": "LP",
+"fit": "all",
+"cov": [],
+"treat": false,
+"thr": 0,
+"fdr": 0.05,
+"excl": [
+"GSM1545545"
+]
+},
+{
+"id": "GSE83645#0",
+"load": "GSE83645",
+"A": "uninvolved",
+"B": "psoriasis",
+"fit": "pair",
+"cov": [
+"zCont",
+"zAlias"
+],
+"treat": true,
+"thr": 1.5,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE83645#1",
+"load": "GSE83645",
+"A": "psoriasis",
+"B": "uninvolved",
+"fit": "all",
+"cov": [
+"zPartial",
+"Patient"
+],
+"treat": true,
+"thr": 0.5,
+"fdr": 0.1,
+"excl": []
+},
+{
+"id": "GSE83645#2",
+"load": "GSE83645",
+"A": "psoriasis",
+"B": "uninvolved",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 0,
+"fdr": 0.01,
+"excl": [
+"GSM2211710"
+]
+},
+{
+"id": "GSE83645#3",
+"load": "GSE83645",
+"A": "uninvolved",
+"B": "psoriasis",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 0.58,
+"fdr": 0.1,
+"excl": [
+"GSM2211715"
+]
+},
+{
+"id": "GSE83645#4",
+"load": "GSE83645",
+"A": "uninvolved",
+"B": "psoriasis",
+"fit": "pair",
+"cov": [
+"Patient"
+],
+"treat": false,
+"thr": 1,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE83645#5",
+"load": "GSE83645",
+"A": "psoriasis",
+"B": "uninvolved",
+"fit": "pair",
+"cov": [
+"Site"
+],
+"treat": true,
+"thr": 1.5,
+"fdr": 0.1,
+"excl": []
+},
+{
+"id": "GSE83645#6",
+"load": "GSE83645",
+"A": "psoriasis",
+"B": "uninvolved",
+"fit": "all",
+"cov": [],
+"treat": false,
+"thr": 0,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE83645#7",
+"load": "GSE83645",
+"A": "uninvolved",
+"B": "psoriasis",
+"fit": "all",
+"cov": [
+"zPartial",
+"zCont"
+],
+"treat": false,
+"thr": 1,
+"fdr": 0.1,
+"excl": []
+},
+{
+"id": "GSE83645#8",
+"load": "GSE83645",
+"A": "uninvolved",
+"B": "psoriasis",
+"fit": "pair",
+"cov": [
+"zCat3",
+"zMiss"
+],
+"treat": false,
+"thr": 0,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE83645#9",
+"load": "GSE83645",
+"A": "psoriasis",
+"B": "uninvolved",
+"fit": "all",
+"cov": [
+"Site"
+],
+"treat": false,
+"thr": 1,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE83645#10",
+"load": "GSE83645",
+"A": "uninvolved",
+"B": "psoriasis",
+"fit": "pair",
+"cov": [
+"Site",
+"zCont"
+],
+"treat": false,
+"thr": 2,
+"fdr": 0.01,
+"excl": [
+"GSM2211697",
+"GSM2211696"
+]
+},
+{
+"id": "GSE83645#11",
+"load": "GSE83645",
+"A": "uninvolved",
+"B": "psoriasis",
+"fit": "all",
+"cov": [],
+"treat": false,
+"thr": 2,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE83645#12",
+"load": "GSE83645",
+"A": "psoriasis",
+"B": "uninvolved",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 1,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE83645#13",
+"load": "GSE83645",
+"A": "uninvolved",
+"B": "psoriasis",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 1,
+"fdr": 0.05,
+"excl": [
+"GSM2211703",
+"GSM2211696",
+"GSM2211694"
+]
+},
+{
+"id": "GSE83645#14",
+"load": "GSE83645",
+"A": "uninvolved",
+"B": "psoriasis",
+"fit": "all",
+"cov": [
+"Patient"
+],
+"treat": false,
+"thr": 0,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE83645#15",
+"load": "GSE83645",
+"A": "uninvolved",
+"B": "psoriasis",
+"fit": "pair",
+"cov": [],
+"treat": true,
+"thr": 0.5,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE83645#16",
+"load": "GSE83645",
+"A": "uninvolved",
+"B": "psoriasis",
+"fit": "pair",
+"cov": [
+"zAlias"
+],
+"treat": false,
+"thr": 2,
+"fdr": 0.1,
+"excl": []
+},
+{
+"id": "GSE83645#17",
+"load": "GSE83645",
+"A": "psoriasis",
+"B": "uninvolved",
+"fit": "all",
+"cov": [
+"zCat3"
+],
+"treat": false,
+"thr": 2,
+"fdr": 0.05,
+"excl": [
+"GSM2211708"
+]
+},
+{
+"id": "GSE83645#18",
+"load": "GSE83645",
+"A": "uninvolved",
+"B": "psoriasis",
+"fit": "pair",
+"cov": [
+"Patient",
+"zAlias"
+],
+"treat": true,
+"thr": 1,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE83645#19",
+"load": "GSE83645",
+"A": "psoriasis",
+"B": "uninvolved",
+"fit": "pair",
+"cov": [
+"zPartial"
+],
+"treat": false,
+"thr": 2,
+"fdr": 0.1,
+"excl": [
+"GSM2211698"
+]
+},
+{
+"id": "GSE83645#20",
+"load": "GSE83645",
+"A": "uninvolved",
+"B": "psoriasis",
+"fit": "all",
+"cov": [],
+"treat": false,
+"thr": 0.58,
+"fdr": 0.01,
+"excl": [
+"GSM2211698"
+]
+},
+{
+"id": "GSE83645#21",
+"load": "GSE83645",
+"A": "uninvolved",
+"B": "psoriasis",
+"fit": "pair",
+"cov": [
+"zAlias"
+],
+"treat": false,
+"thr": 1,
+"fdr": 0.1,
+"excl": [
+"GSM2211696"
+]
+},
+{
+"id": "GSE83645#22",
+"load": "GSE83645",
+"A": "uninvolved",
+"B": "psoriasis",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 2,
+"fdr": 0.1,
+"excl": [
+"GSM2211700"
+]
+},
+{
+"id": "GSE83645#23",
+"load": "GSE83645",
+"A": "uninvolved",
+"B": "psoriasis",
+"fit": "all",
+"cov": [],
+"treat": true,
+"thr": 1.5,
+"fdr": 0.1,
+"excl": [
+"GSM2211710"
+]
+},
+{
+"id": "GSE83645#24",
+"load": "GSE83645",
+"A": "uninvolved",
+"B": "psoriasis",
+"fit": "pair",
+"cov": [
+"zCat3"
+],
+"treat": false,
+"thr": 0,
+"fdr": 0.01,
+"excl": [
+"GSM2211710",
+"GSM2211693",
+"GSM2211715"
+]
+},
+{
+"id": "GSE83645#25",
+"load": "GSE83645",
+"A": "psoriasis",
+"B": "uninvolved",
+"fit": "pair",
+"cov": [
+"Site",
+"zMiss"
+],
+"treat": false,
+"thr": 1,
+"fdr": 0.05,
+"excl": [
+"GSM2211711",
+"GSM2211699"
+]
+},
+{
+"id": "GSE83645#26",
+"load": "GSE83645",
+"A": "psoriasis",
+"B": "uninvolved",
+"fit": "all",
+"cov": [
+"Patient"
+],
+"treat": false,
+"thr": 1,
+"fdr": 0.1,
+"excl": [
+"GSM2211695",
+"GSM2211714",
+"GSM2211712"
+]
+},
+{
+"id": "GSE83645#27",
+"load": "GSE83645",
+"A": "psoriasis",
+"B": "uninvolved",
+"fit": "all",
+"cov": [
+"zMiss",
+"zAlias"
+],
+"treat": true,
+"thr": 1.5,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE83645#28",
+"load": "GSE83645",
+"A": "psoriasis",
+"B": "uninvolved",
+"fit": "pair",
+"cov": [
+"zAlias"
+],
+"treat": false,
+"thr": 1,
+"fdr": 0.1,
+"excl": []
+},
+{
+"id": "GSE83645#29",
+"load": "GSE83645",
+"A": "uninvolved",
+"B": "psoriasis",
+"fit": "pair",
+"cov": [
+"Patient"
+],
+"treat": false,
+"thr": 0.58,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE54456_sub24#0",
+"load": "GSE54456_sub24",
+"A": "normal_skin",
+"B": "Psoriasis_skin",
+"fit": "all",
+"cov": [
+"zPartial",
+"zCat3"
+],
+"treat": false,
+"thr": 2,
+"fdr": 0.01,
+"excl": [
+"GSM1315644",
+"GSM1315785"
+]
+},
+{
+"id": "GSE54456_sub24#1",
+"load": "GSE54456_sub24",
+"A": "Psoriasis_skin",
+"B": "normal_skin",
+"fit": "pair",
+"cov": [
+"zCont"
+],
+"treat": true,
+"thr": 1,
+"fdr": 0.01,
+"excl": [
+"GSM1315723"
+]
+},
+{
+"id": "GSE54456_sub24#2",
+"load": "GSE54456_sub24",
+"A": "Psoriasis_skin",
+"B": "normal_skin",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 1,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE54456_sub24#3",
+"load": "GSE54456_sub24",
+"A": "Psoriasis_skin",
+"B": "normal_skin",
+"fit": "all",
+"cov": [
+"zAlias",
+"zCont"
+],
+"treat": true,
+"thr": 1.5,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE54456_sub24#4",
+"load": "GSE54456_sub24",
+"A": "normal_skin",
+"B": "Psoriasis_skin",
+"fit": "pair",
+"cov": [
+"zAlias"
+],
+"treat": false,
+"thr": 0.58,
+"fdr": 0.1,
+"excl": []
+},
+{
+"id": "GSE54456_sub24#5",
+"load": "GSE54456_sub24",
+"A": "Psoriasis_skin",
+"B": "normal_skin",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 2,
+"fdr": 0.01,
+"excl": [
+"GSM1315617",
+"GSM1315780",
+"GSM1315723"
+]
+},
+{
+"id": "GSE54456_sub24#6",
+"load": "GSE54456_sub24",
+"A": "normal_skin",
+"B": "Psoriasis_skin",
+"fit": "pair",
+"cov": [
+"zAlias"
+],
+"treat": false,
+"thr": 1,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE54456_sub24#7",
+"load": "GSE54456_sub24",
+"A": "Psoriasis_skin",
+"B": "normal_skin",
+"fit": "pair",
+"cov": [
+"zCont"
+],
+"treat": false,
+"thr": 1,
+"fdr": 0.1,
+"excl": [
+"GSM1315670",
+"GSM1315722",
+"GSM1315637"
+]
+},
+{
+"id": "GSE54456_sub24#8",
+"load": "GSE54456_sub24",
+"A": "normal_skin",
+"B": "Psoriasis_skin",
+"fit": "all",
+"cov": [
+"zCat3"
+],
+"treat": false,
+"thr": 0,
+"fdr": 0.01,
+"excl": [
+"GSM1315610",
+"GSM1315623"
+]
+},
+{
+"id": "GSE54456_sub24#9",
+"load": "GSE54456_sub24",
+"A": "normal_skin",
+"B": "Psoriasis_skin",
+"fit": "pair",
+"cov": [
+"zCont"
+],
+"treat": true,
+"thr": 0.5,
+"fdr": 0.1,
+"excl": []
+},
+{
+"id": "GSE54456_sub24#10",
+"load": "GSE54456_sub24",
+"A": "normal_skin",
+"B": "Psoriasis_skin",
+"fit": "all",
+"cov": [
+"zMiss",
+"zAlias"
+],
+"treat": true,
+"thr": 0.5,
+"fdr": 0.05,
+"excl": [
+"GSM1315644",
+"GSM1315670"
+]
+},
+{
+"id": "GSE54456_sub24#11",
+"load": "GSE54456_sub24",
+"A": "normal_skin",
+"B": "Psoriasis_skin",
+"fit": "all",
+"cov": [
+"zCont"
+],
+"treat": false,
+"thr": 0,
+"fdr": 0.1,
+"excl": [
+"GSM1315672",
+"GSM1315668"
+]
+},
+{
+"id": "GSE54456_sub24#12",
+"load": "GSE54456_sub24",
+"A": "Psoriasis_skin",
+"B": "normal_skin",
+"fit": "all",
+"cov": [],
+"treat": false,
+"thr": 1,
+"fdr": 0.1,
+"excl": []
+},
+{
+"id": "GSE54456_sub24#13",
+"load": "GSE54456_sub24",
+"A": "normal_skin",
+"B": "Psoriasis_skin",
+"fit": "all",
+"cov": [
+"zCat3"
+],
+"treat": false,
+"thr": 2,
+"fdr": 0.01,
+"excl": [
+"GSM1315722",
+"GSM1315670",
+"GSM1315623"
+]
+},
+{
+"id": "GSE54456_sub24#14",
+"load": "GSE54456_sub24",
+"A": "normal_skin",
+"B": "Psoriasis_skin",
+"fit": "all",
+"cov": [],
+"treat": true,
+"thr": 1,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE54456_sub24#15",
+"load": "GSE54456_sub24",
+"A": "Psoriasis_skin",
+"B": "normal_skin",
+"fit": "pair",
+"cov": [],
+"treat": true,
+"thr": 1,
+"fdr": 0.01,
+"excl": [
+"GSM1315653",
+"GSM1315723"
+]
+},
+{
+"id": "GSE54456_sub24#16",
+"load": "GSE54456_sub24",
+"A": "Psoriasis_skin",
+"B": "normal_skin",
+"fit": "all",
+"cov": [
+"zCont"
+],
+"treat": false,
+"thr": 1,
+"fdr": 0.01,
+"excl": [
+"GSM1315722"
+]
+},
+{
+"id": "GSE54456_sub24#17",
+"load": "GSE54456_sub24",
+"A": "Psoriasis_skin",
+"B": "normal_skin",
+"fit": "pair",
+"cov": [],
+"treat": true,
+"thr": 0.5,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE54456_sub24#18",
+"load": "GSE54456_sub24",
+"A": "Psoriasis_skin",
+"B": "normal_skin",
+"fit": "all",
+"cov": [],
+"treat": false,
+"thr": 1,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE54456_sub24#19",
+"load": "GSE54456_sub24",
+"A": "Psoriasis_skin",
+"B": "normal_skin",
+"fit": "all",
+"cov": [],
+"treat": true,
+"thr": 1.5,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE54456_sub24#20",
+"load": "GSE54456_sub24",
+"A": "Psoriasis_skin",
+"B": "normal_skin",
+"fit": "pair",
+"cov": [
+"zPartial"
+],
+"treat": false,
+"thr": 1,
+"fdr": 0.1,
+"excl": [
+"GSM1315617",
+"GSM1315780"
+]
+},
+{
+"id": "GSE54456_sub24#21",
+"load": "GSE54456_sub24",
+"A": "normal_skin",
+"B": "Psoriasis_skin",
+"fit": "all",
+"cov": [
+"zCat3"
+],
+"treat": false,
+"thr": 2,
+"fdr": 0.05,
+"excl": [
+"GSM1315785",
+"GSM1315672"
+]
+},
+{
+"id": "GSE54456_sub24#22",
+"load": "GSE54456_sub24",
+"A": "Psoriasis_skin",
+"B": "normal_skin",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 2,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE54456_sub24#23",
+"load": "GSE54456_sub24",
+"A": "Psoriasis_skin",
+"B": "normal_skin",
+"fit": "pair",
+"cov": [],
+"treat": true,
+"thr": 0.5,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE54456_sub24#24",
+"load": "GSE54456_sub24",
+"A": "Psoriasis_skin",
+"B": "normal_skin",
+"fit": "pair",
+"cov": [
+"zPartial",
+"zMiss"
+],
+"treat": false,
+"thr": 2,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE54456_sub24#25",
+"load": "GSE54456_sub24",
+"A": "Psoriasis_skin",
+"B": "normal_skin",
+"fit": "pair",
+"cov": [
+"zMiss"
+],
+"treat": false,
+"thr": 0,
+"fdr": 0.05,
+"excl": [
+"GSM1315670",
+"GSM1315623"
+]
+},
+{
+"id": "GSE54456_sub24#26",
+"load": "GSE54456_sub24",
+"A": "Psoriasis_skin",
+"B": "normal_skin",
+"fit": "all",
+"cov": [],
+"treat": false,
+"thr": 1,
+"fdr": 0.01,
+"excl": [
+"GSM1315637",
+"GSM1315722"
+]
+},
+{
+"id": "GSE54456_sub24#27",
+"load": "GSE54456_sub24",
+"A": "Psoriasis_skin",
+"B": "normal_skin",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 0.58,
+"fdr": 0.1,
+"excl": [
+"GSM1315785",
+"GSM1315738"
+]
+},
+{
+"id": "GSE54456_sub24#28",
+"load": "GSE54456_sub24",
+"A": "normal_skin",
+"B": "Psoriasis_skin",
+"fit": "pair",
+"cov": [],
+"treat": true,
+"thr": 0.5,
+"fdr": 0.1,
+"excl": []
+},
+{
+"id": "GSE54456_sub24#29",
+"load": "GSE54456_sub24",
+"A": "normal_skin",
+"B": "Psoriasis_skin",
+"fit": "all",
+"cov": [
+"zCat3"
+],
+"treat": true,
+"thr": 0.5,
+"fdr": 0.1,
+"excl": []
+},
+{
+"id": "GSE186063_sub30#0",
+"load": "GSE186063_sub30",
+"A": "normal_skin",
+"B": "non-lesion",
+"fit": "all",
+"cov": [
+"Age"
+],
+"treat": true,
+"thr": 1.5,
+"fdr": 0.01,
+"excl": [
+"GSM5630026",
+"GSM5629983"
+]
+},
+{
+"id": "GSE186063_sub30#1",
+"load": "GSE186063_sub30",
+"A": "normal_skin",
+"B": "non-lesion",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 1,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE186063_sub30#2",
+"load": "GSE186063_sub30",
+"A": "lesion",
+"B": "non-lesion",
+"fit": "all",
+"cov": [
+"zPartial",
+"zCont"
+],
+"treat": true,
+"thr": 0.5,
+"fdr": 0.1,
+"excl": []
+},
+{
+"id": "GSE186063_sub30#3",
+"load": "GSE186063_sub30",
+"A": "non-lesion",
+"B": "normal_skin",
+"fit": "all",
+"cov": [
+"zPartial"
+],
+"treat": false,
+"thr": 0,
+"fdr": 0.05,
+"excl": [
+"GSM5629996",
+"GSM5630026"
+]
+},
+{
+"id": "GSE186063_sub30#4",
+"load": "GSE186063_sub30",
+"A": "non-lesion",
+"B": "lesion",
+"fit": "all",
+"cov": [
+"zPartial"
+],
+"treat": true,
+"thr": 1.5,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE186063_sub30#5",
+"load": "GSE186063_sub30",
+"A": "normal_skin",
+"B": "non-lesion",
+"fit": "all",
+"cov": [],
+"treat": false,
+"thr": 1,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE186063_sub30#6",
+"load": "GSE186063_sub30",
+"A": "lesion",
+"B": "normal_skin",
+"fit": "all",
+"cov": [],
+"treat": true,
+"thr": 1,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE186063_sub30#7",
+"load": "GSE186063_sub30",
+"A": "lesion",
+"B": "normal_skin",
+"fit": "pair",
+"cov": [
+"Pair"
+],
+"treat": true,
+"thr": 1,
+"fdr": 0.05,
+"excl": [
+"GSM5629992"
+]
+},
+{
+"id": "GSE186063_sub30#8",
+"load": "GSE186063_sub30",
+"A": "lesion",
+"B": "normal_skin",
+"fit": "all",
+"cov": [],
+"treat": false,
+"thr": 2,
+"fdr": 0.01,
+"excl": [
+"GSM5629971"
+]
+},
+{
+"id": "GSE186063_sub30#9",
+"load": "GSE186063_sub30",
+"A": "lesion",
+"B": "non-lesion",
+"fit": "all",
+"cov": [
+"zAlias"
+],
+"treat": true,
+"thr": 0.5,
+"fdr": 0.1,
+"excl": []
+},
+{
+"id": "GSE186063_sub30#10",
+"load": "GSE186063_sub30",
+"A": "normal_skin",
+"B": "lesion",
+"fit": "all",
+"cov": [
+"zCont"
+],
+"treat": false,
+"thr": 1,
+"fdr": 0.01,
+"excl": [
+"GSM5629973",
+"GSM5630026",
+"GSM5629981"
+]
+},
+{
+"id": "GSE186063_sub30#11",
+"load": "GSE186063_sub30",
+"A": "non-lesion",
+"B": "normal_skin",
+"fit": "all",
+"cov": [
+"zCat3"
+],
+"treat": false,
+"thr": 0,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE186063_sub30#12",
+"load": "GSE186063_sub30",
+"A": "lesion",
+"B": "normal_skin",
+"fit": "pair",
+"cov": [
+"zPartial"
+],
+"treat": false,
+"thr": 0.58,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE186063_sub30#13",
+"load": "GSE186063_sub30",
+"A": "normal_skin",
+"B": "non-lesion",
+"fit": "pair",
+"cov": [
+"Age"
+],
+"treat": false,
+"thr": 0,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE186063_sub30#14",
+"load": "GSE186063_sub30",
+"A": "normal_skin",
+"B": "lesion",
+"fit": "all",
+"cov": [],
+"treat": true,
+"thr": 1.5,
+"fdr": 0.01,
+"excl": [
+"GSM5630026",
+"GSM5629995",
+"GSM5630013"
+]
+},
+{
+"id": "GSE186063_sub30#15",
+"load": "GSE186063_sub30",
+"A": "non-lesion",
+"B": "normal_skin",
+"fit": "pair",
+"cov": [],
+"treat": true,
+"thr": 1,
+"fdr": 0.05,
+"excl": [
+"GSM5629980",
+"GSM5629981"
+]
+},
+{
+"id": "GSE186063_sub30#16",
+"load": "GSE186063_sub30",
+"A": "lesion",
+"B": "non-lesion",
+"fit": "all",
+"cov": [
+"zPartial"
+],
+"treat": false,
+"thr": 2,
+"fdr": 0.1,
+"excl": [
+"GSM5630009",
+"GSM5630024"
+]
+},
+{
+"id": "GSE186063_sub30#17",
+"load": "GSE186063_sub30",
+"A": "lesion",
+"B": "normal_skin",
+"fit": "pair",
+"cov": [
+"zAlias"
+],
+"treat": true,
+"thr": 1,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE186063_sub30#18",
+"load": "GSE186063_sub30",
+"A": "lesion",
+"B": "non-lesion",
+"fit": "all",
+"cov": [],
+"treat": false,
+"thr": 0.58,
+"fdr": 0.05,
+"excl": [
+"GSM5629995",
+"GSM5629982",
+"GSM5630029"
+]
+},
+{
+"id": "GSE186063_sub30#19",
+"load": "GSE186063_sub30",
+"A": "normal_skin",
+"B": "lesion",
+"fit": "pair",
+"cov": [
+"zCont"
+],
+"treat": false,
+"thr": 0.58,
+"fdr": 0.05,
+"excl": [
+"GSM5629980",
+"GSM5630026",
+"GSM5630036"
+]
+},
+{
+"id": "GSE186063_sub30#20",
+"load": "GSE186063_sub30",
+"A": "normal_skin",
+"B": "non-lesion",
+"fit": "all",
+"cov": [
+"Sex",
+"zAlias"
+],
+"treat": false,
+"thr": 0.58,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE186063_sub30#21",
+"load": "GSE186063_sub30",
+"A": "non-lesion",
+"B": "normal_skin",
+"fit": "all",
+"cov": [
+"zAlias",
+"zCont"
+],
+"treat": false,
+"thr": 1,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE186063_sub30#22",
+"load": "GSE186063_sub30",
+"A": "non-lesion",
+"B": "lesion",
+"fit": "pair",
+"cov": [
+"zMiss"
+],
+"treat": true,
+"thr": 1,
+"fdr": 0.01,
+"excl": [
+"GSM5630013"
+]
+},
+{
+"id": "GSE186063_sub30#23",
+"load": "GSE186063_sub30",
+"A": "lesion",
+"B": "non-lesion",
+"fit": "pair",
+"cov": [
+"zCat3"
+],
+"treat": true,
+"thr": 1,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE186063_sub30#24",
+"load": "GSE186063_sub30",
+"A": "non-lesion",
+"B": "lesion",
+"fit": "all",
+"cov": [],
+"treat": true,
+"thr": 1,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE186063_sub30#25",
+"load": "GSE186063_sub30",
+"A": "non-lesion",
+"B": "normal_skin",
+"fit": "all",
+"cov": [
+"zAlias"
+],
+"treat": false,
+"thr": 0.58,
+"fdr": 0.05,
+"excl": [
+"GSM5630032"
+]
+},
+{
+"id": "GSE186063_sub30#26",
+"load": "GSE186063_sub30",
+"A": "lesion",
+"B": "normal_skin",
+"fit": "all",
+"cov": [
+"zPartial"
+],
+"treat": true,
+"thr": 1,
+"fdr": 0.01,
+"excl": [
+"GSM5629978"
+]
+},
+{
+"id": "GSE186063_sub30#27",
+"load": "GSE186063_sub30",
+"A": "normal_skin",
+"B": "non-lesion",
+"fit": "all",
+"cov": [],
+"treat": false,
+"thr": 2,
+"fdr": 0.01,
+"excl": [
+"GSM5629978"
+]
+},
+{
+"id": "GSE186063_sub30#28",
+"load": "GSE186063_sub30",
+"A": "non-lesion",
+"B": "normal_skin",
+"fit": "pair",
+"cov": [
+"Age"
+],
+"treat": true,
+"thr": 1,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE186063_sub30#29",
+"load": "GSE186063_sub30",
+"A": "normal_skin",
+"B": "lesion",
+"fit": "all",
+"cov": [
+"zCat3",
+"Sex"
+],
+"treat": true,
+"thr": 0.5,
+"fdr": 0.1,
+"excl": []
+},
+{
+"id": "GSE121212_sub36#0",
+"load": "GSE121212_sub36",
+"A": "AD_non_lesional",
+"B": "PSO_lesional",
+"fit": "all",
+"cov": [],
+"treat": false,
+"thr": 2,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE121212_sub36#1",
+"load": "GSE121212_sub36",
+"A": "AD_non_lesional",
+"B": "PSO_non_lesional",
+"fit": "all",
+"cov": [],
+"treat": true,
+"thr": 1,
+"fdr": 0.05,
+"excl": [
+"GSM3427983",
+"GSM3427909"
+]
+},
+{
+"id": "GSE121212_sub36#2",
+"load": "GSE121212_sub36",
+"A": "PSO_non_lesional",
+"B": "PSO_lesional",
+"fit": "all",
+"cov": [],
+"treat": false,
+"thr": 0.58,
+"fdr": 0.01,
+"excl": [
+"GSM3427954",
+"GSM3427876",
+"GSM3427988"
+]
+},
+{
+"id": "GSE121212_sub36#3",
+"load": "GSE121212_sub36",
+"A": "PSO_non_lesional",
+"B": "AD_lesional",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 0.58,
+"fdr": 0.1,
+"excl": [
+"GSM3427954",
+"GSM3427884"
+]
+},
+{
+"id": "GSE121212_sub36#4",
+"load": "GSE121212_sub36",
+"A": "AD_non_lesional",
+"B": "CTRL_healthy",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 1,
+"fdr": 0.1,
+"excl": []
+},
+{
+"id": "GSE121212_sub36#5",
+"load": "GSE121212_sub36",
+"A": "AD_non_lesional",
+"B": "PSO_lesional",
+"fit": "all",
+"cov": [
+"zMiss"
+],
+"treat": false,
+"thr": 0.58,
+"fdr": 0.05,
+"excl": [
+"GSM3427934",
+"GSM3427937"
+]
+},
+{
+"id": "GSE121212_sub36#6",
+"load": "GSE121212_sub36",
+"A": "PSO_lesional",
+"B": "PSO_non_lesional",
+"fit": "all",
+"cov": [
+"zPartial"
+],
+"treat": true,
+"thr": 0.5,
+"fdr": 0.05,
+"excl": [
+"GSM3427950",
+"GSM3427911",
+"GSM3427909"
+]
+},
+{
+"id": "GSE121212_sub36#7",
+"load": "GSE121212_sub36",
+"A": "AD_lesional",
+"B": "PSO_lesional",
+"fit": "pair",
+"cov": [
+"zPartial"
+],
+"treat": false,
+"thr": 2,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE121212_sub36#8",
+"load": "GSE121212_sub36",
+"A": "AD_chronic_lesion",
+"B": "PSO_lesional",
+"fit": "all",
+"cov": [
+"Disease",
+"zCat3"
+],
+"treat": true,
+"thr": 1.5,
+"fdr": 0.05,
+"excl": [
+"GSM3427937",
+"GSM3427966"
+]
+},
+{
+"id": "GSE121212_sub36#9",
+"load": "GSE121212_sub36",
+"A": "CTRL_healthy",
+"B": "AD_lesional",
+"fit": "pair",
+"cov": [],
+"treat": true,
+"thr": 0.5,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE121212_sub36#10",
+"load": "GSE121212_sub36",
+"A": "AD_non_lesional",
+"B": "AD_lesional",
+"fit": "pair",
+"cov": [
+"Disease",
+"zCat3"
+],
+"treat": true,
+"thr": 0.5,
+"fdr": 0.05,
+"excl": [
+"GSM3428010"
+]
+},
+{
+"id": "GSE121212_sub36#11",
+"load": "GSE121212_sub36",
+"A": "PSO_lesional",
+"B": "AD_chronic_lesion",
+"fit": "pair",
+"cov": [
+"zPartial",
+"Disease"
+],
+"treat": false,
+"thr": 2,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE121212_sub36#12",
+"load": "GSE121212_sub36",
+"A": "AD_chronic_lesion",
+"B": "PSO_lesional",
+"fit": "all",
+"cov": [],
+"treat": false,
+"thr": 0.58,
+"fdr": 0.01,
+"excl": []
+},
+{
+"id": "GSE121212_sub36#13",
+"load": "GSE121212_sub36",
+"A": "AD_non_lesional",
+"B": "CTRL_healthy",
+"fit": "all",
+"cov": [
+"Disease"
+],
+"treat": true,
+"thr": 1.5,
+"fdr": 0.1,
+"excl": []
+},
+{
+"id": "GSE121212_sub36#14",
+"load": "GSE121212_sub36",
+"A": "PSO_lesional",
+"B": "AD_non_lesional",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 2,
+"fdr": 0.1,
+"excl": []
+},
+{
+"id": "GSE121212_sub36#15",
+"load": "GSE121212_sub36",
+"A": "CTRL_healthy",
+"B": "AD_lesional",
+"fit": "all",
+"cov": [],
+"treat": false,
+"thr": 0,
+"fdr": 0.1,
+"excl": [
+"GSM3428010",
+"GSM3428012",
+"GSM3427894"
+]
+},
+{
+"id": "GSE121212_sub36#16",
+"load": "GSE121212_sub36",
+"A": "CTRL_healthy",
+"B": "PSO_lesional",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 0,
+"fdr": 0.1,
+"excl": []
+},
+{
+"id": "GSE121212_sub36#17",
+"load": "GSE121212_sub36",
+"A": "CTRL_healthy",
+"B": "AD_lesional",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 2,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE121212_sub36#18",
+"load": "GSE121212_sub36",
+"A": "CTRL_healthy",
+"B": "PSO_lesional",
+"fit": "all",
+"cov": [
+"zCat3"
+],
+"treat": false,
+"thr": 1,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE121212_sub36#19",
+"load": "GSE121212_sub36",
+"A": "PSO_non_lesional",
+"B": "CTRL_healthy",
+"fit": "all",
+"cov": [
+"Skin"
+],
+"treat": true,
+"thr": 0.5,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE121212_sub36#20",
+"load": "GSE121212_sub36",
+"A": "AD_chronic_lesion",
+"B": "CTRL_healthy",
+"fit": "all",
+"cov": [
+"Skin"
+],
+"treat": true,
+"thr": 1.5,
+"fdr": 0.1,
+"excl": [
+"GSM3427871"
+]
+},
+{
+"id": "GSE121212_sub36#21",
+"load": "GSE121212_sub36",
+"A": "AD_non_lesional",
+"B": "PSO_non_lesional",
+"fit": "pair",
+"cov": [
+"zCont"
+],
+"treat": true,
+"thr": 1.5,
+"fdr": 0.1,
+"excl": [
+"GSM3427988"
+]
+},
+{
+"id": "GSE121212_sub36#22",
+"load": "GSE121212_sub36",
+"A": "AD_non_lesional",
+"B": "AD_chronic_lesion",
+"fit": "pair",
+"cov": [
+"zMiss"
+],
+"treat": true,
+"thr": 1.5,
+"fdr": 0.1,
+"excl": []
+},
+{
+"id": "GSE121212_sub36#23",
+"load": "GSE121212_sub36",
+"A": "AD_non_lesional",
+"B": "AD_lesional",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 0.58,
+"fdr": 0.01,
+"excl": [
+"GSM3427954"
+]
+},
+{
+"id": "GSE121212_sub36#24",
+"load": "GSE121212_sub36",
+"A": "AD_chronic_lesion",
+"B": "AD_lesional",
+"fit": "all",
+"cov": [
+"zCont"
+],
+"treat": false,
+"thr": 1,
+"fdr": 0.05,
+"excl": [
+"GSM3428010",
+"GSM3427877"
+]
+},
+{
+"id": "GSE121212_sub36#25",
+"load": "GSE121212_sub36",
+"A": "AD_lesional",
+"B": "AD_chronic_lesion",
+"fit": "all",
+"cov": [],
+"treat": false,
+"thr": 0.58,
+"fdr": 0.1,
+"excl": [
+"GSM3427977"
+]
+},
+{
+"id": "GSE121212_sub36#26",
+"load": "GSE121212_sub36",
+"A": "CTRL_healthy",
+"B": "AD_lesional",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 1,
+"fdr": 0.05,
+"excl": []
+},
+{
+"id": "GSE121212_sub36#27",
+"load": "GSE121212_sub36",
+"A": "CTRL_healthy",
+"B": "AD_chronic_lesion",
+"fit": "all",
+"cov": [],
+"treat": false,
+"thr": 2,
+"fdr": 0.01,
+"excl": [
+"GSM3428012",
+"GSM3427957"
+]
+},
+{
+"id": "GSE121212_sub36#28",
+"load": "GSE121212_sub36",
+"A": "AD_lesional",
+"B": "AD_non_lesional",
+"fit": "pair",
+"cov": [],
+"treat": false,
+"thr": 0.58,
+"fdr": 0.05,
+"excl": [
+"GSM3428007",
+"GSM3427945"
+]
+},
+{
+"id": "GSE121212_sub36#29",
+"load": "GSE121212_sub36",
+"A": "AD_non_lesional",
+"B": "PSO_non_lesional",
+"fit": "all",
+"cov": [
+"zCont"
+],
+"treat": true,
+"thr": 1,
+"fdr": 0.1,
+"excl": []
+}
+]
+}

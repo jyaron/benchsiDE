@@ -2,17 +2,17 @@ cff-version: 1.2.0
 message: "If you use benchsiDE, please cite it as below."
 title: "benchsiDE: differential expression and cross-dataset analysis of RNA-seq counts in the web browser"
 version: 1.0.0
-date-released: "2026-11-26"
+date-released: "2026-12-28"
 abstract: >-
   benchsiDE is a single-file web application for bulk RNA-seq analysis that runs
   entirely in the browser; expression data are not transmitted. It implements TMM
-  normalization, filterByExpr filtering, moderated t, voom and covariate models,
-  fold-change threshold tests (TREAT), moderated F, interaction contrasts, gene-set
+  normalization, filterByExpr filtering, moderated t, voom, the DESeq2 Wald test and
+  covariate models, fold-change threshold tests, moderated F, interaction contrasts, gene-set
   testing (over-representation, GSEA, CAMERA, FRY), module discovery, co-expression
   networks and cross-dataset comparison with random-effects meta-analysis (REML,
   Hartung-Knapp), signature replication and homology families among human, mouse,
   rat and pig. Each statistical routine is checked against its reference
-  implementation (edgeR, limma, metafor, RRHO, RNASeqPower, scipy, statsmodels) by
+  implementation (edgeR, limma, DESeq2, metafor, RRHO, RNASeqPower, scipy, statsmodels) by
   an in-browser self-test, by an external validation on a public dataset (GEO
   GSE63310) and by randomized comparison with R.
 authors:

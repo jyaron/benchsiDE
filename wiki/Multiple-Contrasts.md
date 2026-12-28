@@ -9,6 +9,7 @@ Outputs:
 - A summary table of up and down hits per contrast.
 - An UpSet plot of hit-set intersections. Click a bar for its genes.
 - A volcano grid with one panel per contrast.
+- **Fold-change violins**: for each contrast, a violin of the log₂ fold changes of the genes called up (red) and one of the genes called down (blue), with their numbers above and below. The area of a violin is proportional to its number of genes, on one scale for the figure. Grey points behind the violins are the genes tested in the contrast, called or not (a random sample of about 1,200 when there are more). Dashed lines mark the fold-change threshold. Choose all pairs, or every group against one reference group. Click a point for the gene. The numbers are those of the summary table; each contrast is tested on its own.
 
 ## Venn diagrams
 

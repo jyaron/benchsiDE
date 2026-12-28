@@ -49,7 +49,32 @@ Only sets with between 5 and 2,000 members present in the filtered data are test
 
 ## Enrichment across contrasts
 
-With three or more groups, **Enrichment across all contrasts** runs FRY independently for every pairwise contrast, with BH correction within each contrast. The heatmap shows signed −log₁₀ FDR for the 25 sets with the strongest evidence; the CSV export contains all sets.
+With three or more groups, **Enrichment across all contrasts** runs FRY independently for every contrast, with BH correction within each contrast, and draws a sets-by-contrasts heatmap. Click a cell for the barcode plot of that set in that contrast. The CSV export contains all sets.
+
+| Setting | Choices |
+|---|---|
+| contrasts | **all pairs** (default), or **each group vs** one reference group, for example every treatment against the control |
+| rows | **top sets by FDR** (default: the 25 sets with the smallest FDR in any contrast; the number can be changed), or **my term groups** |
+| cells | **signed −log₁₀ FDR (FRY)** (default), or **NES (GSEA, gene permutation)** |
+| print values | writes the value in each cell |
+
+**My term groups.** Write the sets to show in the box, one name per line, under lines that start with `#` and give a group title:
+
+```
+# Lipid metabolism
+fatty acid metabolic process
+triglyceride biosynthetic process
+
+# Wound healing
+wound healing
+tissue remodeling
+```
+
+A name can be the full name of the set (`GOBP_WOUND_HEALING`) or the name without the library prefix and with spaces; case is ignored. **Add as a group** fills in every set whose name contains the words you type (at most 40), for you to prune. Lines that match no set of the loaded library within the size limits are listed under the figure. A set listed twice is shown once.
+
+The FDR of a set does not depend on which rows are shown: it is always computed over all sets of the library in the size window. Rows chosen by hand are a view of the result, not a ranked result. State in the legend how the sets were chosen and how many were tested; the figure caption written by the application gives both.
+
+**NES.** The normalized enrichment score is the weighted running score on the ranking of each contrast (the moderated t; the Wald statistic under DESeq2), divided by the mean same-sign score of 1,000 random gene sets of the same size. It is the value of the GSEA table with **permute: genes**. Gene permutation ignores the correlation between genes, so NES ranks sets and is not a calibrated test (see *GSEA* above). For that reason the figure takes its significance marks from FRY: an asterisk where the FRY FDR is at or below 0.05 in the same direction as the NES. FRY is a self-contained test and GSEA a competitive one, so a set can have a large NES without an asterisk, and the reverse.
 
 ## Cluster enrichment
 

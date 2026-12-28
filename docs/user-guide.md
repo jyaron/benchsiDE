@@ -135,7 +135,7 @@ For human, mouse, rat and pig, built-in annotation converts Ensembl and Entrez I
 
 ### 2.5 Large datasets
 
-benchsiDE runs entirely in the browser, so computation time grows with the size of the data. As a guide, GEO GSE54456 (171 samples, 19,518 genes after filtering) takes about 5 s to analyze, and FRY on GO Biological Process (7,608 sets) takes about 7 s on a recent laptop. Long computations show a progress bar with the current step, elapsed time and an estimate of time remaining; the page remains responsive while they run. Chrome, Edge, Firefox and Safari are supported; a 64-bit browser with at least 8 GB of system memory is recommended for datasets of this size.
+benchsiDE runs entirely in the browser, so computation time grows with the size of the data. As a guide, GEO GSE54456 (171 samples, 19,518 genes after filtering) takes about 5 s to analyze, and FRY on GO Biological Process (7,608 sets) takes about 7 s on a recent laptop. Long computations show a progress bar with the current step, elapsed time and an estimate of time remaining; the page remains responsive while they run. A DESeq2 fit is one of them: about 2 s for the demo and 7 to 178 s for the four psoriasis cohorts of Tutorial F (25 to 171 samples) in Chromium; other contrasts of the same fit reuse it. Chrome, Edge, Firefox and Safari are supported; a 64-bit browser with at least 8 GB of system memory is recommended for datasets of this size.
 
 After **Analyze →**, the line above the dashboard gives the load time in your browser: reading and parsing each file, and the analysis up to the first display (time spent on the review step is not counted). **copy** puts these timings and your browser details on the clipboard. For a standard comparison, **Validate statistics → Timing benchmark…** runs a fixed analysis on synthetic datasets of increasing size; the same datasets can be exported to time other tools on the same computer.
 
@@ -145,7 +145,9 @@ The repository includes a public dataset (GEO GSE63310: mouse mammary basal, lum
 
 ### Step 1. Open the application
 
-Open benchsiDE. The start screen shows numbered cards: **1 · Expression matrix**, **2 · Experimental design** and **2b · Species & gene symbols**.
+Open benchsiDE. The start screen shows a card for the example data and numbered cards: **1 · Expression matrix**, **2 · Experimental design** and **2b · Species & gene symbols**.
+
+**Shortcut.** The demo dataset is built into the page. **Load example data** on the first card does Steps 2 to 5 in one click (matrix, design, mouse annotation, analysis with the default settings) and opens the Overview tab; continue at Step 6. **Take the guided tour** does the same and then walks through the page stop by stop, saying at each what it shows, why it matters and how to read it. The tour can be closed at any stop and reopened with **Guided tour** in the header, where it starts at the tab on screen. It changes no setting of the analysis. Steps 2 to 5 below load the same files by hand, which is how you will load your own data.
 
 ### Step 2. Load the matrix
 
@@ -194,13 +196,13 @@ With many samples the sample bar takes much of the screen. **Hide samples** hide
 
 1. Set the baseline group (left selector) to **Basal** and the comparison group (right selector) to **LP**.
 2. Set the FDR selector to **0.05** and the **|log₂FC| ≥** threshold to **1**.
-3. Leave the method on **DESeq2**. The application selects DESeq2 when the matrix holds raw counts, as the demo does, and the moderated t for any other input; you can change it at any time, and your choice is kept. The negative binomial models take about two seconds on the demo.
-4. Read the result: 2,799 genes up and 3,243 down in LP relative to Basal, the numbers DESeq2 1.50.2 gives in R for the same kept genes (dispersions estimated from all three groups, the default; with **two groups only** it is 2,748 and 3,273). The note under the plot gives the size factors, the dispersion trend and the number of genes without an adjusted p (15 here, flagged as count outliers by Cook's distance; they are `NA` in the export).
+3. Leave the method on **moderated t**, the test every dataset starts with (limma-trend). For raw counts, as in the demo, **voom** and **DESeq2** are offered beside it; you can change the test at any time, and your choice is kept.
+4. Read the result: 2,763 genes up and 3,305 down in LP relative to Basal (variance estimated from all three groups, the default; with **two groups only** it is 2,780 and 3,357). With 3 samples per group the note under the plot says that FDR control is approximate at this size.
 5. Switch between **Volcano** and **MA plot**. Set **label top** to the number of genes to annotate, and choose whether to rank them by **p-value**, **|log₂FC|** or **π score**.
 6. To list a group of genes, set **drag to** to **select (box)** or **select (lasso)** and drag over them on the volcano or MA plot (Shift adds to the selection; double-click clears it). The table below the plot lists the selected genes with log₂FC, group means, p, FDR and the significance call; click a column header to sort. The selection is kept when you switch between volcano and MA plot. From the selection you can export a CSV, copy the gene symbols, draw a heatmap of the selected genes, or compare up to 10 of them in Gene Explorer.
 7. Open the **p-value histogram (diagnostic)** panel to check the model assumptions (under voom, also the **voom mean–variance trend** panel).
 8. Click **Export full table (CSV)** to save all genes with log₂FC, t, p and FDR.
-9. Optional: click **voom**, limma's method for counts: 2,781 genes up and 3,301 down (with **two groups only**, 2,810 and 3,338). The two tests agree on most genes; they differ most for genes with almost no counts in one group, which DESeq2's count model calls more readily. If a voom or moderated-t result leaves such genes uncalled, the note under the plot names them. Choose the test before looking at which genes it calls. The threshold test (TREAT) is available with voom and the moderated t, not with DESeq2. Click **DESeq2** to return.
+9. Optional: click **voom**, limma's method for counts: 2,781 genes up and 3,301 down (with **two groups only**, 2,810 and 3,338). Click **DESeq2** for the negative binomial model of the counts: a progress bar runs for about two seconds, and the result is 2,799 up and 3,243 down, the numbers DESeq2 1.50.2 gives in R for the same kept genes (with **two groups only**, 2,748 and 3,273). The note under the plot gives the size factors, the dispersion trend and the number of genes without an adjusted p (15 here, flagged as count outliers by Cook's distance; they are `NA` in the export). The three tests agree on most genes; they differ most for genes with almost no counts in one group, which DESeq2's count model calls more readily. If a voom or moderated-t result leaves such genes uncalled, the note under the plot names them. The DESeq2 note also states what the method did on public skin data: on random splits of one group, in which no gene should differ, it called at least one gene in 97–100 of 100 splits at 3 samples per group, 75–89 at 5 and 47–55 at 10 (the moderated t: 14–21, 3–5 and 2–7), and with planted effects it found more of them and made more false calls. Treat a gene called by DESeq2 alone as a candidate to confirm, and choose the test before looking at which genes it calls. Click **moderated t** to return.
 
 
 **Variance from all groups.** With more than two groups, the default (*variance from: all groups*) fits every group and compares the two chosen groups by a contrast, as limma does. This uses all samples to estimate the variance and is usually more powerful. Choose *these two groups only* if other groups are known to be much more variable.
@@ -215,7 +217,7 @@ The **bar / box / violin** toggle sets how each group is drawn; the sample point
 
 ### Step 11. Compare all contrasts
 
-In the Differential Expression tab, click **Run all pairs (current method)**. The table and UpSet plot show the hits for every pairwise contrast. Select two or three contrasts and click **Draw Venn** for exact region counts; click a region to list its genes. Under the list, **Heatmap**, **Enrichment** (over-representation against all kept genes, with the library loaded in the Enrichment tab) and **Compare in Gene Explorer** use exactly that region's genes; **Copy genes** and **Export list (CSV)** save them. The list stays available as a source in the Heatmap and Enrichment tabs.
+In the Differential Expression tab, click **Run all pairs (current method)**. The table and UpSet plot show the hits for every pairwise contrast. **Fold-change violins** draws, for each contrast, violins of the log₂ fold changes of the genes called up and down, with their numbers, over grey points of the tested genes; choose all pairs or each group against one reference group. Select two or three contrasts and click **Draw Venn** for exact region counts; click a region to list its genes. Under the list, **Heatmap**, **Enrichment** (over-representation against all kept genes, with the library loaded in the Enrichment tab) and **Compare in Gene Explorer** use exactly that region's genes; **Copy genes** and **Export list (CSV)** save them. The list stays available as a source in the Heatmap and Enrichment tabs.
 
 ### Step 12. Save your work
 
@@ -247,7 +249,7 @@ On the Overview & QC tab, look at the PCA. To see the data with the batch effect
 
 ### Step 4. Fit the adjusted model
 
-1. In the Differential Expression tab, keep **DESeq2** (selected for raw counts) or **Moderated t (eBayes)** (selected for other input), or choose **voom**. Covariate adjustment is available for all three; the Welch t shows an explicit unadjusted warning.
+1. In the Differential Expression tab, keep **Moderated t (eBayes)**, the starting test, or choose **voom** or **DESeq2** (raw counts only). Covariate adjustment is available for all three; the Welch t shows an explicit unadjusted warning.
 2. Tick the covariate(s) under **adjust for**; each design column is a chip, and a chip in use is outlined. A numeric covariate with more than two distinct values (such as RIN) is fitted as a continuous slope; a categorical covariate is fitted as indicator terms. A ticked numeric chip shows this choice (**continuous** or **categorical**), so an identifier typed as numbers, such as a patient number, can be set to categorical. With more than eight columns, the ones not in use are behind **+ n more**.
 3. The note under the plot states which covariates were fitted and the residual degrees of freedom.
 
@@ -258,6 +260,8 @@ If a covariate is confounded with the groups (for example, every control in batc
 ### Step 4b. Test the fold-change threshold (TREAT)
 
 The default rule calls a gene when FDR is at or below the chosen level and the estimated |log₂FC| reaches the threshold. Ticking **test the threshold (TREAT)** instead tests whether |log₂FC| is greater than the threshold (McCarthy & Smyth 2009), as limma's `treat()`. This is stricter and is the approach recommended by the limma authors when a minimum fold change matters. The table, volcano plot, CSV, Venn diagram and methods text then report TREAT p-values and FDR, and say so.
+
+With **DESeq2** selected the box reads **test the threshold (DESeq2 lfcThreshold)** and runs DESeq2's own threshold test (`results(lfcThreshold = , altHypothesis = "greaterAbs")`, DESeq2 1.42 and later). On the demo (LP vs Basal, FDR 0.05, |log₂FC| > 1) it calls 1,610 genes up and 2,003 down, against 2,799 and 3,243 with the threshold as a cut-off on the estimate.
 
 The **Design check** (review step, and under the sample list after analysis) shows this before you fit anything. It tabulates each factor against the groups and lists, for each pair of groups, whether the factor can be adjusted for or is confounded. For a confounded comparison you can:
 
@@ -382,7 +386,7 @@ FRY's directional p asks whether the set's genes change together in one directio
 
 ### Step 4. Test every contrast at once
 
-With three or more groups, click **Enrichment across all contrasts**. The heatmap shows signed −log₁₀ FDR for each set in each pairwise contrast (red: up, blue: down). Click a cell to open the barcode plot for that set and contrast. **Export matrix CSV** saves all sets, not only the 25 displayed.
+With three or more groups, click **Enrichment across all contrasts**. The heatmap shows signed −log₁₀ FDR for each set in each pairwise contrast (red: up, blue: down). The settings beside the button choose the columns (all pairs, or each group against one reference group), the rows (the sets with the smallest FDR, or sets you list under your own group titles) and the cell value (FRY, or the GSEA normalized enrichment score by gene permutation with asterisks from FRY); the wiki page *Gene-set testing* describes them. Click a cell to open the barcode plot for that set and contrast. **Export matrix CSV** saves all sets, not only the 25 displayed.
 
 ---
 
@@ -461,7 +465,7 @@ Click **Compute across all datasets** for the correlation matrix and consensus t
 
 ### Step 5. Meta-analysis: shared signatures
 
-The meta-analysis card combines the datasets' own results into one pooled estimate per gene. It does not merge expression values.
+The meta-analysis card combines the datasets' own results into one pooled estimate per gene. It does not merge expression values. Every dataset, the session included, is fitted by the moderated t (limma-trend) for the comparisons between datasets, whatever test is selected in the Differential Expression tab; the card says so when another test is selected there.
 
 1. Tick the datasets to include and set each dataset's contrast in its slot. If a comparison dataset's design file has several columns, the slot lets you choose which column defines the groups and which to **adjust for / pair by**. For paired samples (lesional and non-lesional skin from the same patients), tick the patient column: the fold change and its standard error then come from the within-patient comparison, as in the session's own analysis. Without it, a paired dataset is analyzed as unpaired and its standard errors are larger (1.6-fold in a simulated 8-patient example), which gives it less weight in the pooled estimate.
 2. Choose the model and the test. The default is **random effects with REML** and the **Hartung–Knapp** test, the appropriate choice when datasets differ in platform, tissue, cohort or species and when there are few datasets: on null data it kept false positives at the nominal rate with two to five small datasets, where the DerSimonian–Laird model with the z test did not. DerSimonian–Laird, the z test and a fixed-effect model (one common effect) remain available.
@@ -523,7 +527,7 @@ A neighbourhood found in one dataset should be judged by its preservation in the
 
 Under **Signature transfer and replication**, choose a signature from the session (up-regulated, down-regulated, or up and down with signs; a hub neighbourhood; or a Discovery module) and click **Score**.
 
-1. For comparisons between species, leave **use homology families** ticked: genes without a one-to-one ortholog (for example *Serpinb3a/b/c*) are then scored through their family instead of being dropped. Open **Gene mapping in each dataset** to see how each gene was matched.
+1. For comparisons between species, leave **use homology families** ticked: genes without a one-to-one ortholog (for example *Serpinb3a/b/c*) are then scored through their family instead of being dropped. Open **Gene mapping in each dataset** to see how each gene was matched. To show how much of the result rests on such genes, score the up-regulated genes, tick **keep the previous result on the forest plot**, choose **up-regulated DE genes without a one-to-one ortholog, in a homology family** and click **Score** again: both signatures are drawn on one forest plot, each with its pooled estimate.
 2. Read each dataset's line. *Replicates* means the score differs between that dataset's groups (Welch t-test) and differs more than for 1,000 random signatures transferred the same way, both at p ≤ 0.05, in the expected direction. *The score differs, but no more than for random genes* means the contrast changes so many genes that this signature is not distinguishable from a random one.
 3. Read the forest plot: Hedges' g of the score in each dataset, the discovery dataset for reference, and the pooled estimate over the comparison datasets (model and test as chosen in the meta-analysis card). With two comparison datasets the pooled Hartung–Knapp test has 1 degree of freedom; rely on the per-dataset results.
 4. **Export results (CSV)** and **Export gene mapping (CSV)** save the tables; the forest plot's data button saves an Excel sheet in Prism layout.
@@ -619,7 +623,7 @@ The repository's validation on public data is not run from the application. It c
 
 - [ ] QC reviewed; any excluded sample is justified and stated in the methods.
 - [ ] Design type matches the experiment (numeric only for ordered variables).
-- [ ] The DE method matches the data (DESeq2 for raw counts, the moderated t for other input; these are the tests the application selects), and the note under the volcano plot does not name large changes that were not called.
+- [ ] The DE method matches the data (the moderated t, which every dataset starts with, or voom or DESeq2 for raw counts), it was chosen before looking at the genes it calls, and the note under the volcano plot does not name large changes that were not called.
 - [ ] Covariates are included where the design requires them, and are not confounded with the groups.
 - [ ] Groups read from sample names (automatically or by the sample-name syntax) have been checked on the review step.
 - [ ] Gene-set results state which test was used and what question it answers; for rat and pig, that the library is the human sets transferred through orthologs.

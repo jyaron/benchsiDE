@@ -21,4 +21,4 @@ An expression matrix with genes in rows and samples in columns. A design file is
 3. Click **Analyze**. Every tab is computed from the included samples.
 4. Toggle samples in the sample bar to include or exclude them. Statistics that are fast to compute are recomputed at once; results started with a **Run** button (enrichment, hub genes, discovery, traits, dataset comparison) show an out-of-date notice until they are run again.
 
-For a guided first run with the included demo dataset, follow Tutorial A in the [User Guide](../docs/user-guide.md).
+For a first run without files of your own, click **Load example data** on the start screen (the demo dataset is built into the page), or **Take the guided tour**, which loads it and then explains the page stop by stop: what each part shows, why it matters and how to read it. **Guided tour** in the header reopens the tour at the tab on screen, also on your own data. Tutorial A in the [User Guide](../docs/user-guide.md) continues with the same dataset.

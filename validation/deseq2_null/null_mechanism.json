@@ -1,0 +1,32 @@
+{
+ "genes": 7049,
+ "splits": 120,
+ "splits_with_call": 92,
+ "pct_one_sample": 4.1,
+ "pct_gone_without_top": 61.3,
+ "pct_sex": 0.0,
+ "median_split_share_gone_without_top": 0.268,
+ "pct_gone_without_top_excluding_splits_over_200": 43.3,
+ "genes_excluding_splits_over_200": 2271,
+ "splits_over_200": 5,
+ "by_n": {
+  "3": {
+   "genes": 5274,
+   "pct_one_sample": 4.7,
+   "pct_gone_without_top": 57.2,
+   "pct_sex": 0.1
+  },
+  "5": {
+   "genes": 1541,
+   "pct_one_sample": 2.5,
+   "pct_gone_without_top": 73.5,
+   "pct_sex": 0.0
+  },
+  "10": {
+   "genes": 234,
+   "pct_one_sample": 3.0,
+   "pct_gone_without_top": 72.6,
+   "pct_sex": 0.0
+  }
+ }
+}

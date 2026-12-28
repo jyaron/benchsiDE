@@ -1,0 +1,52 @@
+{
+ "configurations": 150,
+ "outcomes": {
+  "fitted by both": 147,
+  "refused by both": 3
+ },
+ "fitted_by_both": {
+  "n": 147,
+  "threshold_test": 51,
+  "with_covariates": 86,
+  "with_dropped_columns": 26,
+  "with_excluded_samples": 68,
+  "fit_all": 76,
+  "local_trend": 0,
+  "calls_identical": 147,
+  "calls_total_R": 179244,
+  "calls_app_only": 0,
+  "calls_R_only": 0,
+  "na_counts_identical": 147,
+  "same_samples": 147,
+  "same_terms": 147,
+  "same_trend_type": 147,
+  "max_abs_lfc": 0.0028159944616371613,
+  "max_abs_stat": 0.001667017190445319,
+  "max_rel_p": 0.0074452112616207565,
+  "max_rel_padj": 0.007445211261623033,
+  "max_rel_prior_var": 3.648867200641628e-05,
+  "p_NA_mismatches": 0,
+  "padj_NA_mismatches": 0,
+  "gene_comparisons": 59847
+ },
+ "by_load": {
+  "GSE63310": {
+   "fitted by both": 29,
+   "refused by both": 1
+  },
+  "GSE83645": {
+   "fitted by both": 30
+  },
+  "GSE54456_sub24": {
+   "fitted by both": 30
+  },
+  "GSE186063_sub30": {
+   "fitted by both": 29,
+   "refused by both": 1
+  },
+  "GSE121212_sub36": {
+   "fitted by both": 29,
+   "refused by both": 1
+  }
+ }
+}

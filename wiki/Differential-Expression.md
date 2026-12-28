@@ -4,18 +4,20 @@
 
 | Method | Model | Requires | Notes |
 |---|---|---|---|
-| Moderated t (limma-trend) | Linear model on log₂ CPM per gene, empirical-Bayes variance moderation toward a mean–variance trend (limma `lmFit` + `eBayes(trend = TRUE)`) | Any input | The test a dataset starts with when the input is not raw counts (CPM, TPM, FPKM, log values). Close to voom when library sizes are similar. Supports covariates. |
-| voom | Precision weights from the mean–variance trend, then the moderated t (limma `voom`) | Raw counts | limma's recommendation for counts. Used as the starting test when DESeq2 cannot be fitted. Supports covariates. |
-| DESeq2 | Negative binomial generalized linear model of the counts with shrunken dispersions, Wald test (a transcription of DESeq2 1.50.2; see *DESeq2* below) | Raw counts | The test a raw-count matrix starts with. Keeps power for genes with almost no counts in one group. Takes a few seconds. Supports covariates. No TREAT. |
+| Moderated t (limma-trend) | Linear model on log₂ CPM per gene, empirical-Bayes variance moderation toward a mean–variance trend (limma `lmFit` + `eBayes(trend = TRUE)`) | Any input | The test every dataset starts with. Close to voom when library sizes are similar. Supports covariates and TREAT. |
+| voom | Precision weights from the mean–variance trend, then the moderated t (limma `voom`) | Raw counts | limma's recommendation for counts, particularly when library sizes vary. Supports covariates and TREAT. |
+| DESeq2 | Negative binomial generalized linear model of the counts with shrunken dispersions, Wald test (a transcription of DESeq2 1.50.2; see *DESeq2* below) | Raw counts | An option for counts. Keeps power for genes with almost no counts in one group; made more false calls than the limma tests on null splits and planted effects in skin data (see *DESeq2 on null data* below). The first fit takes seconds to minutes and shows a progress bar. Supports covariates and its own threshold test. |
 | Welch t | Unequal-variance t-test per gene | Any input | No variance moderation; low power at small n; no covariates. Provided for comparison. |
 
-**Which test is selected.** When a matrix is loaded, benchsiDE selects DESeq2 if the values are raw counts and the moderated t otherwise; without counts DESeq2 and voom cannot be computed and their buttons are not shown. If DESeq2 cannot be fitted to a count matrix (for example when every gene has a zero in some sample, so that size factors cannot be estimated), voom is used and the note under the plot gives the reason. The selection is made once per matrix: a test you choose stays selected when the data are analysed again (after changing the filter, the normalization or the groups), and a restored session keeps the test it was saved with. The methods text, every exported table and every figure caption name the test that was used. Because DESeq2 is fitted when the data are first analysed, opening the Differential Expression tab on a large matrix takes several seconds.
+**Which test is selected.** Every dataset starts with the moderated t. DESeq2 and voom need raw counts; without counts they cannot be computed and their buttons are not shown. A test you choose stays selected when the data are analysed again (after changing the filter, the normalization or the groups), and a restored session keeps the test it was saved with. The methods text, every exported table and every figure caption name the test that was used. The moderated t is the starting test because on public skin data it made fewer false calls than DESeq2, both on splits without a true difference and on splits with planted effects, at the cost of lower power (sections below); choose the test before looking at which genes it calls.
 
 The limma tests and the Welch t report log₂ fold change, t, p and Benjamini–Hochberg FDR; DESeq2 reports log₂ fold change, the Wald statistic, p and its adjusted p (Benjamini–Hochberg after independent filtering). A gene is called significant when FDR is at or below the chosen level and |log₂FC| is at or above the chosen threshold.
 
-## Testing a fold-change threshold (TREAT)
+## Testing a fold-change threshold (TREAT, or DESeq2's threshold test)
 
 With **test the threshold (TREAT)** ticked, the moderated t and voom test whether |log₂FC| is greater than the value in the |log₂FC| box, rather than whether it differs from zero (McCarthy & Smyth, Bioinformatics 25:765–771, 2009; limma `treat()`). The p-value is P(T > (|b| − τ)/SE) + P(T > (|b| + τ)/SE) on the posterior degrees of freedom, and genes are called when the TREAT FDR is at or below the chosen level. The t, p and FDR shown in the table, the volcano plot, the CSV export (columns `t_treat`, `p_treat`, `FDR_treat`), the Venn diagram and the all-contrasts table are then TREAT values, and every caption says so. The limma authors recommend TREAT over the default rule, which keeps genes whose *estimated* |log₂FC| reaches the threshold and so admits genes whose true change may be smaller. TREAT is stricter: on the demo dataset (LP vs Basal, voom adjusted for lane, FDR 0.05, threshold 1) it calls 3,647 genes against 6,133 with the default rule. Gene-set tests that rank genes (GSEA, the barcode plot) and the cross-dataset analyses always use the ordinary moderated t; over-representation analysis of significant genes uses the genes called under the current rule.
+
+With DESeq2 selected, the same box reads **test the threshold (DESeq2 lfcThreshold)** and runs DESeq2's own test of |log₂FC| greater than the value entered: `results(dds, lfcThreshold = τ, altHypothesis = "greaterAbs")` of DESeq2 1.42 and later, p = Φ((τ − |b|)/SE) + Φ((−τ − |b|)/SE), with the Cook's-distance rule and independent filtering applied as in the standard results. The Wald statistic shown stays b/SE. Genes are called when the adjusted p of that test is at or below the chosen level. On the demo dataset (LP vs Basal, all groups fitted, FDR 0.05, |log₂FC| > 1) the test calls 1,610 genes up and 2,003 down, where the cut-off on the estimate keeps 2,799 and 3,243; both pairs of numbers are those of DESeq2 1.50.2 in R. The CSV export names the columns `p_threshold` and `FDR_threshold`. Functions that rank or pool genes (preranked GSEA, the barcode plot) keep the standard Wald results. DESeq2 versions before 1.42 used a different formula for this test (now `altHypothesis = "greaterAbs2014"`), which gives larger p-values.
 
 ## Covariates with voom
 
@@ -78,11 +80,37 @@ The **DESeq2** button runs the default DESeq2 analysis (Love, Huber & Anders, Ge
 3. For a few genes per dataset the standard fitting iteration fails and DESeq2 switches to a general optimizer. benchsiDE uses a different optimizer on the same likelihood. Where the estimate is well defined the two agree to about 10⁻⁴ in log₂FC; where a group or a covariate level has no count at all the estimate is not defined and the two stop at different values. The note gives the number of such genes.
 4. Numeric covariates are centred and scaled before the fit, as DESeq2 advises. Covariate terms that cannot be estimated are dropped and named, where R stops with an error.
 5. The first fitted group in the group order is the reference level. The contrast does not depend on this choice beyond numerical tolerance.
-6. The threshold test (TREAT) belongs to limma and is not offered with DESeq2; the |log₂FC| box is then a cut-off on the estimate.
+6. A covariate whose columns were all removed as not estimable leaves the model `~ group`; with two groups the result is then the one R gives for `~ group`.
 
 The two-factor card's interaction test, the Interaction card, FRY, CAMERA and sample-permutation GSEA use limma models whatever test is selected; preranked GSEA ranks by the Wald statistic when DESeq2 is selected.
 
 **DESeq2 script (R)** still exports an R script that runs DESeq2 on the original files for the current contrast.
+
+A fit that is not yet in memory runs behind a progress bar that names the step (gene-wise dispersions, dispersion trend, final dispersions and Wald tests, refit of genes with replaced outlier counts) and gives the elapsed time and an estimate of the time left; the result is identical to the fit made in one piece. Another contrast of the same fit, a change of the FDR level or of the |log₂FC| value, and the threshold test reuse the fit and show no bar.
+
+### DESeq2 on null data
+
+DESeq2 was run on the null splits of the calibration study: random splits of one group of healthy or non-lesional skin into two groups, in which no gene should differ (four pools, 100 splits per pool and group size). The number of splits of 100 with at least one gene at adjusted p ≤ 0.05:
+
+| Samples per group | DESeq2 | Moderated t |
+|---|---|---|
+| 3 | 97–100 | 14–21 |
+| 5 | 75–89 | 3–5 |
+| 10 | 47–55 | 2–7 |
+
+Five percent of splits would be expected to have a call (99th percentile for 100 splits: 11). DESeq2 1.50.2 in R gave the same genes on the six splits that were checked, so this is the behaviour of the method on these data and not of the transcription. The median number of genes called per split was 17 to 36 at 3 per group, 5 to 7 at 5 and 0 to 1 at 10. The application prints these numbers with every DESeq2 result, and Autopilot lists them among its quality-control flags when DESeq2 is the declared test. The splits are of human skin, where individuals differ more than inbred animals or cultured cells do; no null data of those kinds were tested. Details: `validation/deseq2_null/README.md`.
+
+### DESeq2, the moderated t and voom on planted effects
+
+The three tests were also run on splits of the same pools into which effects had been planted: 10% of the genes received a log₂ effect drawn from N(0, 0.8²) by binomial thinning of the counts (360 replicates: four pools, 3, 5 and 10 samples per group, 30 replicates each; adjusted p ≤ 0.05, no fold-change threshold).
+
+| Samples per group | Mean false discovery proportion: moderated t / voom / DESeq2 | Mean power: moderated t / voom / DESeq2 | Mean power for planted \|effect\| ≥ 1: moderated t / voom / DESeq2 |
+|---|---|---|---|
+| 3 | 0.062 / 0.058 / 0.164 | 0.090 / 0.084 / 0.215 | 0.323 / 0.303 / 0.626 |
+| 5 | 0.050 / 0.048 / 0.142 | 0.262 / 0.258 / 0.350 | 0.711 / 0.702 / 0.813 |
+| 10 | 0.045 / 0.046 / 0.087 | 0.456 / 0.456 / 0.498 | 0.912 / 0.910 / 0.938 |
+
+DESeq2 found more of the planted effects at every group size, and a larger share of its calls were genes without a planted effect: about three times the nominal 5% at 3 and 5 samples per group and less than twice at 10. A called gene without a planted effect can also be a real difference between the samples drawn, which applies to the three tests alike. The note printed with every DESeq2 result gives the power and the false discovery proportion of this table beside the null-split numbers. Details: `validation/deseq2_planted/README.md`.
 
 ## References
 

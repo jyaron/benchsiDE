@@ -6,7 +6,7 @@ Each statistical routine is compared with its reference implementation on inputs
 
 1. **In-app self-test.** 23 components on a deterministic synthetic dataset (below).
 2. **External validation on public data.** The demo dataset in the repository (GEO GSE63310) is analyzed by the application and by R. `validation/reference.R` produces the reference values, and `tests/validation.spec.js` compares them with the application's results (106 checks, 36 of them for DESeq2).
-3. **Randomized comparison with R.** Analysis settings drawn at random are run in the application and in an independent R implementation on public datasets (`validation/fuzz/README.md`).
+3. **Randomized comparison with R.** Analysis settings drawn at random are run in the application and in an independent R implementation on public datasets (`validation/fuzz/README.md`; for the DESeq2 option, `validation/fuzz_deseq2/README.md`).
 4. **Engine checks.** The application's script is run outside a browser on public datasets (`tests/engine/`, 33 checks): every tab and analysis, every export, and the features that do not change statistics (loading, annotation, matching between species, figures).
 
 | Component | Reference |

@@ -62,7 +62,7 @@ A gene's pattern comes from the shape of its z-profile, and "highest in" from it
 Three points to keep in mind:
 
 1. The horizontal value is the largest of several fold changes, so it overstates the typical effect of a gene; it is a summary for the plot. Report fold changes from the single comparisons.
-2. The vertical axis is always the limma-trend moderated F without covariates, as in the moderated F card. The comparisons use the test chosen in the Differential Expression tab (DESeq2 for raw counts unless you chose another) and its covariates, so a gene can pass one and not the other.
+2. The vertical axis is always the limma-trend moderated F without covariates, as in the moderated F card. The comparisons use the test chosen in the Differential Expression tab (the moderated t unless you chose another) and its covariates, so a gene can pass one and not the other.
 3. Each comparison's FDR is corrected within that comparison. The counts are not corrected for the number of comparisons; the F test is the single test across the groups.
 
 For an ordered numeric design the PCA on the Overview & QC tab also joins the group means in order with arrowheads (**path through the group means, in order**), which shows whether the samples return towards the start or keep moving away.

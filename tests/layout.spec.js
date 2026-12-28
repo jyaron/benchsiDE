@@ -343,8 +343,8 @@ test("figure exports: caption file, colour bars and network proportions at print
   expect(r.cap).toMatch(/^Figure X\. Co-expression network/); expect(r.cap).toMatch(/Colour scale: /); expect(r.cap).toMatch(/Edges are Pearson correlations/);
   expect(r.cap).not.toMatch(/What this screen is for|scale-free/);           // notes of other parts of the card are left out
   expect(r.cap).toMatch(/Data: .*9 of 9 samples/); expect(r.cap).toMatch(/Drawn with benchsiDE/);
-  expect(r.capV).toMatch(/^Figure X\. Volcano plot: ML vs Basal\. Differential expression, ML vs Basal \(FDR ≤ 0\.05, \|log₂FC\| ≥ 1, DESeq2; Benjamini–Hochberg correction\): [\d,]+ genes up and [\d,]+ down\./);   // raw counts start with voom
-  expect(await page.evaluate(() => [HASCOUNTS, deMethod, document.querySelector("#demethod button.on").dataset.m])).toEqual([true, "deseq2", "deseq2"]);
+  expect(r.capV).toMatch(/^Figure X\. Volcano plot: ML vs Basal\. Differential expression, ML vs Basal \(FDR ≤ 0\.05, \|log₂FC\| ≥ 1, limma-trend moderated t; Benjamini–Hochberg correction\): [\d,]+ genes up and [\d,]+ down\./);   // every dataset starts with the moderated t
+  expect(await page.evaluate(() => [HASCOUNTS, deMethod, document.querySelector("#demethod button.on").dataset.m])).toEqual([true, "mod", "mod"]);
   expect(r.withCap.clicks).toBe(1); expect(r.withCap.saved.length).toBe(1); expect(r.withCap.saved[0]).toMatch(/_caption\.txt$/);
   expect(r.noCap.clicks).toBe(2); expect(r.noCap.saved.length).toBe(1);
   // colour bars: one line of type wide, at most 12 lines long, at the top of the plot
@@ -429,7 +429,7 @@ test("change over the groups: course volcano, counts per comparison, gene map an
     o.de = [curTab, el("selA").value, el("selB").value]; switchTab("patterns"); return o;
   });
   expect(one).toMatchObject({ shown: true, title: "Day 4 vs Day 0", n: true, de: ["de", "0", "04"] });
-  expect(one.hdr).toMatch(/^Day 4 vs Day 0: [\d,]+ up, [\d,]+ down$/); expect(one.cap).toMatch(/Differential expression, Day 4 vs Day 0 \(.*DESeq2/);
+  expect(one.hdr).toMatch(/^Day 4 vs Day 0: [\d,]+ up, [\d,]+ down$/); expect(one.cap).toMatch(/Differential expression, Day 4 vs Day 0 \(.*limma-trend moderated t/);
   await page.waitForFunction(() => TCS && document.querySelector("#p_tcv .main-svg"), null, { timeout: 60000 });
   // each group against the one before it; colour by pattern
   const prev = await page.evaluate(async () => {

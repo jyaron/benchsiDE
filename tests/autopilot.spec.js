@@ -25,10 +25,14 @@ test("autopilot: declare, acknowledge, choose, figures, PowerPoint and archive",
   await page.evaluate(makeData);
   await page.waitForFunction(() => typeof nG !== "undefined" && nG > 0 && document.querySelector("#p_pca .main-svg"), null, { timeout: 60000 });
   const requests = []; page.on("request", (r) => { if (!/^(data|blob|file):/.test(r.url())) requests.push(r.url()); });
+  await page.evaluate(() => { deMethod = "deseq2"; DEMETHOD_SET = true; deKey = ""; document.querySelectorAll("#demethod button").forEach((x) => x.classList.toggle("on", x.dataset.m === deMethod)); syncTreatUI(); });   // the declared test of this run is DESeq2 (datasets start with the moderated t)
   const before = await page.evaluate(() => ({ tab: curTab, dePlot, exp: el("expsize").value, cfg: JSON.stringify(EXPCFG), method: deMethod, inc: included.join(""), heat: [el("heatsrc").value, el("heatN").value, el("heatord").value, el("heatK").value], disco: DISCO === null || DISCO === undefined, pw: el("pwsel").value }));
   // 1. declare
   await page.click("#apbtn");
-  const decl = await page.evaluate(() => ({ shown: el("apdlg").style.display, qs: [...document.querySelectorAll("#apqs input")].map((c) => [c.dataset.q, c.disabled, c.checked]), lib: el("aplib").value, test: /DESeq2/.test(el("apbody").textContent) }));
+  const decl = await page.evaluate(() => ({ shown: el("apdlg").style.display, qs: [...document.querySelectorAll("#apqs input")].map((c) => [c.dataset.q, c.disabled, c.checked]), lib: el("aplib").value, test: /DESeq2/.test(el("apbody").textContent),
+    libs: [...el("aplib").options].map((o) => o.value).filter((v) => v !== "cur"), menu: [...el("builtinsel").options].map((o) => o.value).filter((v) => v.endsWith("_" + APSP[el("species").value])) }));
+  // the gene-set libraries are listed as in the Built-in library menu of the Enrichment tab
+  expect(decl.libs.length).toBeGreaterThanOrEqual(1); expect(decl.libs).toEqual(decl.menu);
   expect(decl.shown).toBe("flex"); expect(decl.test).toBe(true); expect(decl.lib).toBe("hallmark_mm");
   expect(decl.qs.map((q) => q[0])).toEqual(["changes", "processes", "genes", "course", "replicate", "modules", "hubs", "fit", "robust"]);
   expect(await page.evaluate(() => document.querySelector('#apqs input[data-q="modules"]').closest("label").textContent)).toMatch(/Do gene families move together\?/);

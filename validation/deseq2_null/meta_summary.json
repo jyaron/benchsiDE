@@ -1,0 +1,482 @@
+{
+ "mod": {
+  "fitted": "mod",
+  "sessUp": 1293,
+  "sessDn": 1513,
+  "tested": 19401,
+  "k4": 18990,
+  "fdr": 7016,
+  "usePI": false,
+  "hk": "hk",
+  "labels": [
+   "A (this session)",
+   "GSE121212",
+   "GSE186063",
+   "GSE83645"
+  ],
+  "canon": [
+   {
+    "g": "CCL20",
+    "mu": 3.798400172478409,
+    "q": 0.01704654136301971,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "CXCL8",
+    "mu": 5.626130471939207,
+    "q": 0.02304630481957424,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "DEFB4A",
+    "mu": 8.699829815813496,
+    "q": 0.025967962265718354,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "IL17A",
+    "mu": 3.228805171582066,
+    "q": 0.01663594959311366,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "IL23A",
+    "mu": 1.4330602474966803,
+    "q": 0.0205236011915369,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "IL36A",
+    "mu": 7.319954170627294,
+    "q": 0.015574930047383296,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "IL36G",
+    "mu": 4.832902188594023,
+    "q": 0.017776506181459057,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "KRT16",
+    "mu": 3.385215575282722,
+    "q": 0.01459591624284303,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "KRT6A",
+    "mu": 3.5370867589418618,
+    "q": 0.021641967377187942,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "KRT77",
+    "mu": -3.10294048346906,
+    "q": 0.025324622895840577,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "LCE3D",
+    "mu": 5.028882699680451,
+    "q": 0.015619719024322302,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "LCN2",
+    "mu": 4.1823114884771115,
+    "q": 0.016571348814177322,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "PI3",
+    "mu": 7.419694496738054,
+    "q": 0.022324514670722797,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "S100A12",
+    "mu": 6.342742684408263,
+    "q": 0.022967471595418187,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "S100A7",
+    "mu": 6.367288350308606,
+    "q": 0.019000666816414605,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "S100A8",
+    "mu": 6.997214549130138,
+    "q": 0.01711248322577014,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "S100A9",
+    "mu": 7.223827229900149,
+    "q": 0.018690305779030657,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "SERPINB3",
+    "mu": 5.9346516774767215,
+    "q": 0.014751766431370513,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "SERPINB4",
+    "mu": 7.91665288656446,
+    "q": 0.018365651610443453,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "SPRR2C",
+    "mu": 6.38054088281942,
+    "q": 0.03080298200871162,
+    "k": 4,
+    "inSig": true
+   }
+  ],
+  "info": "19,401 genes tested (matched with a finite standard error in at least 3 of 4 datasets; 117 genes measured in fewer datasets were not tested); 7,016 at meta FDR \u2264 0.05. Shared signature (meta FDR \u2264 0.05, |pooled log\u2082FC| \u2265 1, same direction in every dataset): 926 up, 847 down. REML random-effects (Hartung-Knapp-Sidik-Jonkman t test on k-1 df) meta-analysis of each dataset's own log\u2082FC and standard error; contrasts: A (this session) = Psoriasis_skin vs normal_skin; GSE121212 = PSO_lesional vs PSO_non_lesional; GSE186063 = lesion vs non-lesion; GSE83645 = psoriasis vs uninvolved. Raw values are ne",
+  "sec": 2.208
+ },
+ "voom": {
+  "fitted": "voom",
+  "sessUp": 1340,
+  "sessDn": 1653,
+  "tested": 19401,
+  "k4": 18990,
+  "fdr": 6847,
+  "usePI": false,
+  "hk": "hk",
+  "labels": [
+   "A (this session)",
+   "GSE121212",
+   "GSE186063",
+   "GSE83645"
+  ],
+  "canon": [
+   {
+    "g": "CCL20",
+    "mu": 3.9586929770572827,
+    "q": 0.022506501848537235,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "CXCL8",
+    "mu": 5.8221326567191,
+    "q": 0.031598057000693375,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "DEFB4A",
+    "mu": 8.97290637619807,
+    "q": 0.03354183623913725,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "IL17A",
+    "mu": 3.7435516768121815,
+    "q": 0.03930688769068534,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "IL23A",
+    "mu": 1.4620994139892043,
+    "q": 0.028682936055936813,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "IL36A",
+    "mu": 7.718770105776764,
+    "q": 0.025865353063342214,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "IL36G",
+    "mu": 4.836321282656225,
+    "q": 0.019319512909606935,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "KRT16",
+    "mu": 3.387949579390644,
+    "q": 0.015553811524760272,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "KRT6A",
+    "mu": 3.5393763468797665,
+    "q": 0.02271425074577433,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "KRT77",
+    "mu": -3.1024740867738965,
+    "q": 0.026489794523364873,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "LCE3D",
+    "mu": 5.032857105371232,
+    "q": 0.0169193192631652,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "LCN2",
+    "mu": 4.189746740453744,
+    "q": 0.018120444454534836,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "PI3",
+    "mu": 7.438151935960236,
+    "q": 0.02413441671775199,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "S100A12",
+    "mu": 6.586836672749634,
+    "q": 0.030115381848656423,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "S100A7",
+    "mu": 6.374307623988833,
+    "q": 0.02053894878503997,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "S100A8",
+    "mu": 7.005792186729428,
+    "q": 0.01879331897805907,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "S100A9",
+    "mu": 7.235262282008557,
+    "q": 0.020305407576287276,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "SERPINB3",
+    "mu": 5.939509632531799,
+    "q": 0.01576321671815323,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "SERPINB4",
+    "mu": 7.939586406796703,
+    "q": 0.02025763401600151,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "SPRR2C",
+    "mu": 6.518920451576886,
+    "q": 0.03520419855146727,
+    "k": 4,
+    "inSig": true
+   }
+  ],
+  "info": "19,401 genes tested (matched with a finite standard error in at least 3 of 4 datasets; 117 genes measured in fewer datasets were not tested); 6,847 at meta FDR \u2264 0.05. Shared signature (meta FDR \u2264 0.05, |pooled log\u2082FC| \u2265 1, same direction in every dataset): 915 up, 842 down. REML random-effects (Hartung-Knapp-Sidik-Jonkman t test on k-1 df) meta-analysis of each dataset's own log\u2082FC and standard error; contrasts: A (this session) = Psoriasis_skin vs normal_skin; GSE121212 = PSO_lesional vs PSO_non_lesional; GSE186063 = lesion vs non-lesion; GSE83645 = psoriasis vs uninvolved. Raw values are ne",
+  "sec": 1.923
+ },
+ "deseq2": {
+  "fitted": "deseq2",
+  "sessUp": 1347,
+  "sessDn": 1647,
+  "tested": 19401,
+  "k4": 18990,
+  "fdr": 6861,
+  "usePI": false,
+  "hk": "hk",
+  "labels": [
+   "A (this session)",
+   "GSE121212",
+   "GSE186063",
+   "GSE83645"
+  ],
+  "canon": [
+   {
+    "g": "CCL20",
+    "mu": 3.9705120618871175,
+    "q": 0.021233770337907402,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "CXCL8",
+    "mu": 6.004331395277824,
+    "q": 0.03609191455180993,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "DEFB4A",
+    "mu": 7.797279710288434,
+    "q": 0.011433907405723295,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "IL17A",
+    "mu": 4.199522766095347,
+    "q": 0.06998912285041217,
+    "k": 4,
+    "inSig": false
+   },
+   {
+    "g": "IL23A",
+    "mu": 1.4760033300188578,
+    "q": 0.029826203640795905,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "IL36A",
+    "mu": 8.05452369703173,
+    "q": 0.03369069798347948,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "IL36G",
+    "mu": 4.853158968851936,
+    "q": 0.01819491735193513,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "KRT16",
+    "mu": 3.4326787844572784,
+    "q": 0.014694966568401838,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "KRT6A",
+    "mu": 3.560128335423836,
+    "q": 0.02234174020885884,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "KRT77",
+    "mu": -3.0792752290538092,
+    "q": 0.02731786193701734,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "LCE3D",
+    "mu": 4.982999112233006,
+    "q": 0.012782121119857345,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "LCN2",
+    "mu": 4.155761442823998,
+    "q": 0.014393214505025871,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "PI3",
+    "mu": 7.032011383066761,
+    "q": 0.010324407128009326,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "S100A12",
+    "mu": 6.495149164493349,
+    "q": 0.026668546413191403,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "S100A7",
+    "mu": 6.176734948985168,
+    "q": 0.013823130780023606,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "S100A8",
+    "mu": 6.732105426112894,
+    "q": 0.009918525059731901,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "S100A9",
+    "mu": 6.902815481430655,
+    "q": 0.009918525059731901,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "SERPINB3",
+    "mu": 5.922408388149828,
+    "q": 0.012891143166779946,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "SERPINB4",
+    "mu": 7.765383550917242,
+    "q": 0.014375885494814993,
+    "k": 4,
+    "inSig": true
+   },
+   {
+    "g": "SPRR2C",
+    "mu": 6.119097910918394,
+    "q": 0.026132971226334473,
+    "k": 4,
+    "inSig": true
+   }
+  ],
+  "info": "19,401 genes tested (matched with a finite standard error in at least 3 of 4 datasets; 117 genes measured in fewer datasets were not tested); 6,861 at meta FDR \u2264 0.05. Shared signature (meta FDR \u2264 0.05, |pooled log\u2082FC| \u2265 1, same direction in every dataset): 913 up, 849 down. REML random-effects (Hartung-Knapp-Sidik-Jonkman t test on k-1 df) meta-analysis of each dataset's own log\u2082FC and standard error; contrasts: A (this session) = Psoriasis_skin vs normal_skin; GSE121212 = PSO_lesional vs PSO_non_lesional; GSE186063 = lesion vs non-lesion; GSE83645 = psoriasis vs uninvolved. Raw values are ne",
+  "sec": 11.171
+ }
+}

@@ -53,6 +53,7 @@ The external validation (48 checks against R on GSE63310; 59 since the hub-neigh
 | voom | Validated | limma parity, with and without covariates (contrasts.fit workflow; from 1.0.0-rc.2) |
 | Covariates and blocking factors | Validated | limma parity including paired designs; moderated t and voom |
 | TREAT (fold-change threshold test) | Validated | limma treat() parity in 40 configurations; calibrated on 300 null splits (from 1.0.0-rc.2) |
+| DESeq2 Wald test and threshold test (from 1.0.0) | Agrees with R; more false calls than the limma tests on skin data | DESeq2 1.50.2 parity in six fixed designs, six threshold-test configurations and 147 random configurations; on null splits and on planted effects it called more genes without an effect than the moderated t and voom (stated with every DESeq2 result; VALIDATION.md) |
 | Welch t (per gene) | Validated | scipy and R t.test parity; constant genes untestable as in R (from 1.0.0-rc.1) |
 | Moderated F (Patterns) | Validated | limma parity |
 | ORA | Validated | scipy parity; anti-conservative for co-regulated lists (stated) |

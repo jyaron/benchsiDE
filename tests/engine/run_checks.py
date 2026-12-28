@@ -1395,8 +1395,8 @@ def summary_figure_caption():
 
 @check
 def default_test():
-    # the test a dataset starts with: DESeq2 for raw counts, the moderated t for any other input; a test chosen by the
-    # user is kept when the data are analysed again, and a new matrix starts from the rule again
+    # the test a dataset starts with: the moderated t for every input (voom and DESeq2 are offered for raw counts only); a
+    # test chosen by the user is kept when the data are analysed again, and a new matrix starts with the moderated t again
     cols = [f"{g}_{i}" for g in ("ctl", "trt") for i in (1, 2, 3, 4)]
     MC = _synth_counts(cols, seed=9, eff=(0, 2))
     DC = "sample\tgroup\n" + "".join(f"{c}\t{c.split('_')[0]}\n" for c in cols)
@@ -1412,20 +1412,20 @@ def default_test():
   out.logv={has:HASCOUNTS, method:deMethod, btn:el("voombtn").style.display, de:computeDE().method};
   // counts again, and the user chooses a test: kept through a new analysis of the same data
   loadFromText(M, D); GROUPTYPE="auto"; analyzeNow(); __drain(); out.back=deMethod;
-  deMethod="mod"; DEMETHOD_SET=true; analyzeNow(); __drain(); out.kept=deMethod;
+  deMethod="voom"; DEMETHOD_SET=true; analyzeNow(); __drain(); out.kept=deMethod;
   deMethod="welch"; analyzeNow(); __drain(); out.kept2=deMethod;
   // a new matrix starts from the rule again
   loadFromText(M, D); GROUPTYPE="auto"; analyzeNow(); __drain(); out.fresh=[deMethod, DEMETHOD_SET];
   // a session records the test and restoring it keeps that test
-  deMethod="mod"; DEMETHOD_SET=true; deKey=""; computeDE(); out.sess=sessionState().de.method;
+  deMethod="voom"; DEMETHOD_SET=true; deKey=""; computeDE(); out.sess=sessionState().de.method;
   print("RES " + JSON.stringify(out));"""
     o = run(APP, body, timeout=900)
     R = lines_with(o, "RES ")
     if not R: return False, {"error": o[-600:]}
     r = R[0]
-    ok = (r["counts"]["has"] is True and r["counts"]["method"] == "deseq2" and r["counts"]["set"] is False and r["counts"]["btn"] == "" and r["counts"]["de"] == "deseq2"
+    ok = (r["counts"]["has"] is True and r["counts"]["method"] == "mod" and r["counts"]["set"] is False and r["counts"]["btn"] == "" and r["counts"]["de"] == "mod"
           and r["logv"]["has"] is False and r["logv"]["method"] == "mod" and r["logv"]["btn"] == "none" and r["logv"]["de"] == "mod"
-          and r["back"] == "deseq2" and r["kept"] == "mod" and r["kept2"] == "welch" and r["fresh"] == ["deseq2", False] and r["sess"] == "mod")
+          and r["back"] == "mod" and r["kept"] == "voom" and r["kept2"] == "welch" and r["fresh"] == ["mod", False] and r["sess"] == "voom")
     return ok, r
 
 

@@ -83,7 +83,7 @@ The acknowledged flags are written into the decision log, the first slide and th
 
 **Does it hold up?** repeats the declared comparison and counts the genes called at the declared thresholds:
 
-1. With each other test available for the data (voom, moderated t, DESeq2, Welch t), and without the covariates if any are selected. When the declared analysis tests the threshold with TREAT, DESeq2 and the Welch t use the threshold as a cut-off, and the figure says so. The figure shows, for each alternative, the genes it shares with the declared analysis and the genes only it calls.
+1. With each other test available for the data (voom, moderated t, DESeq2, Welch t), and without the covariates if any are selected. When the declared analysis tests the threshold, the moderated t and voom do so with TREAT and DESeq2 with its own threshold test; the Welch t uses the threshold as a cut-off, and the figure says so. The figure shows, for each alternative, the genes it shares with the declared analysis and the genes only it calls.
 2. With each sample of the two groups left out in turn. Normalization and the gene filter are not recomputed, as when a sample is unticked in the sample bar. A sample is not left out if its group would be left with one sample.
 
 These counts describe how much the list depends on the choices; they are not a test, and no analysis is chosen by its result.
