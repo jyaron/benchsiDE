@@ -209,19 +209,23 @@ def covariates_treat():
   const hdr=csv? csv.split("\n").find(l=>l.startsWith("gene,")) : "";
   const vc=plotlyCalls.filter(x=>x.id==="p_volcano").pop();
   const mt=deMethodsText(); const ss=JSON.parse(JSON.stringify(sessionState())); DETREAT=false; applySession(ss); __drain();
-  // ranking-based and cross-dataset functions use the ordinary moderated t
+  // ranking-based functions use the statistic of the selected test without the threshold (here voom)
   DETREAT=true; deKey=""; const rT=computeDE(); DETREAT=false; deKey=""; const r0=computeDE(); DETREAT=true; deKey="";
   let same=true; for(let g=0;g<nG;g++) if(rT.ebT[g]!==r0.tv[g]||rT.ebP[g]!==r0.p[g]) { same=false; break; }
-  const ds0=dsResult(0); let dsStd=true; for(let g=0;g<nG;g++) if(ds0.tv[g]!==r0.tv[g]) { dsStd=false; break; }
+  // comparisons between datasets fit the session by the moderated t whatever test is selected (one test across datasets), and
+  // also without the threshold: the session's entry equals the ordinary moderated t of the same design, not the voom statistic
+  deMethod="mod"; DETREAT=false; deKey=""; const rM=computeDE(); deMethod="voom"; DETREAT=true; deKey=""; computeDE();
+  const ds0=dsResult(0); let dsStd=true, dsVoom=true; for(let g=0;g<nG;g++){ if(ds0.tv[g]!==rM.tv[g]||ds0.p[g]!==rM.p[g]) dsStd=false; if(ds0.tv[g]!==r0.tv[g]) dsVoom=false; }
+  const kept=[deMethod, DETREAT, computeDE().method, !!computeDE().treat];
   let below=0; for(let g=0;g<nG;g++) if(rT.q[g]<=0.05&&Math.abs(rT.lfc[g])<=1) below++;
   print("UI " + JSON.stringify({treat:!!r.treat, csvTreatCols:/t_treat,p_treat,FDR_treat/.test(hdr), csvRule:/TREAT test of \|log2FC\| > 1/.test(csv||""),
     yTitle:/TREAT/.test(vc.layout.yaxis.title), methodsTreat:/McCarthy DJ & Smyth GK/.test(mt), methodsVoomCov:/voom weights were estimated from the fit of this design/.test(mt),
-    sessionTreat:DETREAT===true, ebStandard:same, dsStandard:dsStd, belowThreshold:below, rule:deRuleText(0.05,1)}));
+    sessionTreat:DETREAT===true, ebStandard:same, dsStandard:dsStd, dsIsVoom:dsVoom, selectedKept:kept, belowThreshold:below, rule:deRuleText(0.05,1)}));
 """, timeout=900)
     U = lines_with(o, "UI ")
     if not U: return False, dict(info, error=o[-500:])
     u = U[0]; info["ui"] = u
-    ok = ok and u["treat"] and u["csvTreatCols"] and u["csvRule"] and u["yTitle"] and u["methodsTreat"] and u["methodsVoomCov"] and u["sessionTreat"] and u["ebStandard"] and u["dsStandard"] and u["belowThreshold"] == 0
+    ok = ok and u["treat"] and u["csvTreatCols"] and u["csvRule"] and u["yTitle"] and u["methodsTreat"] and u["methodsVoomCov"] and u["sessionTreat"] and u["ebStandard"] and u["dsStandard"] and not u["dsIsVoom"] and u["selectedKept"] == ["voom", True, "voom", True] and u["belowThreshold"] == 0
     return ok, info
 @check
 def venn_labels():

@@ -17,7 +17,7 @@ Design files in `designs/` were built from the GEO sample annotations; their pro
 | `figures_and_qc` | Angled-label margins, very-low-depth exclusion, module heatmap layout, volcano selection, Prism export, session round trip |
 | `discovery_text` | Captions of Discovery figure exports name the test; the covariate note appears when DE covariates are selected |
 | `rc_fixes` | Defects found in the 1.0.0-rc.1 check, kept fixed |
-| `covariates_treat` | 1.0.0-rc.2: voom with covariates and TREAT against limma (contrasts.fit workflow), plus the user-facing text |
+| `covariates_treat` | 1.0.0-rc.2: voom with covariates and TREAT against limma (contrasts.fit workflow), plus the user-facing text; with voom and TREAT selected, the session's entry in comparisons between datasets is the ordinary moderated t of the same design (one test across datasets) and the selected test is left as it was |
 | `venn_labels` | Long contrast names are wrapped and anchored away from each other, so that the set labels cannot overlap |
 | `angled_labels` | Slanted group labels lean towards the side with room, so a long last group name is not hidden at the edge |
 | `signature_transfer` | Mouse imiquimod signature scored in two human psoriasis cohorts (two datasets: the Hartung-Knapp pooled test on 1 df is expected not to reach p <= 0.05, which the check also confirms): scores recomputed independently, Hedges' g against the formula used by metafor escalc("SMD"), pooling through the metafor-validated meta-analysis, family rescue of genes without a one-to-one ortholog, verdicts, and determinism of the seeded random signatures |

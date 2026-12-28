@@ -22,6 +22,7 @@ Most variable genes
 One test across datasets
 - CHANGED: in the Compare datasets tab the session is now fitted by the moderated t (limma-trend), as every comparison dataset is, whatever test is selected in the Differential Expression tab. Before, the session's result came from the selected test, so that with voom, DESeq2 or the Welch t selected a pairwise comparison, the consensus table and the meta-analysis combined that result of the session with moderated-t results of the other datasets. The session keeps its groups, included samples, covariates, fit option and, when the threshold test is on, TREAT. With the moderated t selected nothing changes.
 - When DESeq2, voom or the Welch t is selected, the pairwise comparison, the consensus table and the meta-analysis state that every dataset was fitted by the moderated t, and the methods text says so.
+- Tests: the engine check covariates_treat expected the session's entry to carry the voom statistic; it now expects the moderated t of the same design and checks that the selected test is left as it was.
 - On the example of four psoriasis cohorts the meta-analysis signature is the published one (1,773 genes: 926 up, 847 down; 20 of 20 marker genes) whichever test is selected; with the session fitted by DESeq2 and the other datasets by the moderated t, as a working build did, it was 1,762 genes and 19 of 20 (validation/deseq2_null/).
 
 DESeq2: fold-change threshold test
